@@ -11,6 +11,33 @@
     ]
   },
   {
+    "source": "if else while for break continue return _int2",
+    "expected": [
+      [3, "if", 1, 1], [3, "else", 1, 4], [3, "while", 1, 9],
+      [3, "for", 1, 15], [3, "break", 1, 19], [3, "continue", 1, 25],
+      [3, "return", 1, 34], [1, "_int2", 1, 41], [0, "", 1, 46]
+    ]
+  },
+  {
+    "source": "/**//**/42// end",
+    "expected": [[2, "42", 1, 9], [0, "", 1, 17]]
+  },
+  {
+    "source": "x\r\n\ty\rz\n/",
+    "expected": [
+      [1, "x", 1, 1], [1, "y", 2, 2], [1, "z", 3, 1],
+      [4, "/", 4, 1], [0, "", 4, 2]
+    ]
+  },
+  {
+    "source": "x- -1>=0==y",
+    "expected": [
+      [1, "x", 1, 1], [4, "-", 1, 2], [4, "-", 1, 4], [2, "1", 1, 5],
+      [4, ">=", 1, 6], [2, "0", 1, 8], [4, "==", 1, 9], [1, "y", 1, 11],
+      [0, "", 1, 12]
+    ]
+  },
+  {
     "source": "// a\r\n/* x\r y */a/2",
     "expected": [
       [1, "a", 3, 6], [4, "/", 3, 7], [2, "2", 3, 8], [0, "", 3, 9]
@@ -29,5 +56,7 @@
   {"source": "01", "expected": "leading-zero integer literal at 1:1"},
   {"source": "42abc", "expected": "invalid identifier starting with a digit at 1:1"},
   {"source": "x & y", "expected": "unsupported operator & at 1:3"},
+  {"source": "x|", "expected": "unsupported operator | at 1:2"},
+  {"source": "/*/", "expected": "unterminated block comment at 1:1"},
   {"source": "int x;\n  /*", "expected": "unterminated block comment at 2:3"}
 ]

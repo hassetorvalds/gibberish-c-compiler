@@ -13,7 +13,13 @@ endif()
 
 add_subdirectory(lib)
 
-add_library(gibc_core STATIC src/lexer.cpp)
+add_library(gibc_core STATIC
+    src/lexer/lexer.cpp
+    src/lexer/trivia.cpp
+    src/lexer/identifier.cpp
+    src/lexer/number.cpp
+    src/lexer/operator.cpp
+)
 target_include_directories(gibc_core PUBLIC include)
 
 add_executable(gibc src/main.cpp)

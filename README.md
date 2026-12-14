@@ -2,7 +2,7 @@
 
 GibCC 是一个用 C++17 编写的命令行编译器项目。首版目标是读取单个 C 子集源文件，完成词法分析、语法分析和语义检查，生成可读的三地址码。汇编后端留作后续扩展。
 
-> **项目状态**　已实现词法分析、`gibc --tokens` 和相应的回归测试。语法分析、语义检查与三地址码生成仍在规划中。
+> **项目状态**　已实现词法分析、`gibc --tokens` 和相应的回归测试。已为语法分析、AST、语义分析和三地址码生成预留文件与接口，具体功能待实现。
 
 ## 构建与测试
 
@@ -21,12 +21,31 @@ ctest --test-dir build --output-on-failure
 
 | 路径 | 用途 |
 | --- | --- |
-| `include/lexer.hpp`、`src/lexer.cpp` | 词法器接口与实现，编入 `gibc_core` 静态库 |
+| `include/`、`src/` | 按模块分别存放头文件与实现文件，详见下方的文件分工 |
 | `src/main.cpp` | `gibc` 命令行入口，使用 [CLI11 2.7.2](lib/CLI11/README.md) 解析参数 |
 | `lib/` | 第三方单头文件库及其 CMake 目标。CLI11 使用 [BSD-3-Clause](lib/CLI11/LICENSE)，[nlohmann/json 3.7.3](lib/nlohmann/json.hpp) 的 MIT 许可见头文件开头 |
 | `examples/sum.c` | 下文的求和示例，原路径为 `Lexers/Test/test1.c` |
 | `tests/` | C++ 测试使用 nlohmann/json 读取 `lexer_cases.json`，Python 测试将命令行输出与 `sum.tokens` 对照 |
 | `docs/grammar.md` | C 子集的词法、语法与语义规范 |
+
+### 文件分工
+
+下表中的头文件位于 `include/<模块>/`，实现文件位于 `src/<模块>/`。目前只有词法器编入 `gibc_core`。其余模块的头文件给出拟定接口，`.cpp` 中的 TODO 说明每个文件要实现的规则。实现后将对应源文件加入根目录的 `CMakeLists.txt`。
+
+| 模块 | 文件 | 职责 |
+| --- | --- | --- |
+| `lexer` | `token.hpp` | 定义 Token 类型、原文和起始位置，可供解析器单独引用 |
+| `lexer` | `lexer.hpp`、`lexer.cpp` | 管理游标、行列和错误位置，按首字符选择扫描函数 |
+| `lexer` | `trivia.cpp` | 跳过空白和注释，保留作为除号的 `/` |
+| `lexer` | `identifier.cpp`、`number.cpp`、`operator.cpp` | 分别处理标识符与关键字、十进制整数、运算符与分隔符 |
+| `parser` | `parser.hpp`、`parser.cpp` | 消费以 EOF 结尾的 Token 序列，检查函数头，构建 `ast::Program` |
+| `parser` | `statement.cpp`、`expression.cpp` | 分别解析块、声明与语句，以及按优先级分层的表达式 |
+| `ast` | `ast.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，按层级打印语法树 |
+| `semantic` | `symbol_table.hpp`、`symbol_table.cpp` | 维护作用域栈，为声明编号并查找可见符号 |
+| `semantic` | `analyzer.hpp`、`analyzer.cpp` | 在 AST 上绑定名称，检查循环控制语句和函数末尾的返回语句 |
+| `ir` | `ir.hpp`、`generator.hpp`、`generator.cpp` | 定义四元式，管理临时变量和标签，从已绑定的 AST 生成指令序列 |
+| `ir` | `statement.cpp`、`expression.cpp` | 分别生成语句控制流、表达式求值与短路跳转指令 |
+| `ir` | `printer.hpp`、`printer.cpp` | 将四元式格式化为可读的三地址码 |
 
 ## 命令行接口
 
