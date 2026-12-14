@@ -2,31 +2,42 @@
 
 GibCC 是一个用 C++17 编写的命令行编译器项目。首版目标是读取单个 C 子集源文件，完成词法分析、语法分析和语义检查，生成可读的三地址码。汇编后端留作后续扩展。
 
-> **项目状态**　目前处于设计阶段。下文描述首版需求和预期接口，构建脚本、命令行工具和测试尚未实现。
+> **项目状态**　已实现词法分析、`gibc --tokens` 和相应的回归测试。语法分析、语义检查与三地址码生成仍在规划中。
 
-## 构建与测试依赖
+## 构建与测试
 
-| 用途 | 所需工具 |
-| --- | --- |
-| 构建编译器 | 支持 C++17 的编译器（如 G++ 或 Clang++）、CMake 及所选生成器对应的构建工具 |
-| 运行回归测试 | 在构建工具基础上，另需 Python 3（仅使用标准库）和用于对照测试的 C 编译器（如 GCC 或 Clang） |
-
-计划在仓库根目录执行以下命令（以单配置生成器为例）。
+需要支持 C++17 的编译器、CMake 3.16 或更高版本，以及 Make、Ninja 等构建工具。第三方头文件随源码提供，可离线构建。在仓库根目录运行以下命令（以单配置生成器为例）。
 
 ```sh
 cmake -S . -B build
 cmake --build build
+./build/gibc --tokens examples/sum.c
 ctest --test-dir build --output-on-failure
 ```
 
+默认构建 C++ 词法测试。CMake 检测到 Python 3 时还会注册命令行测试，只使用 Python 标准库。CMake 3.16 到 3.19 用户可进入 `build/` 后运行 `ctest --output-on-failure`。仅构建编译器可在配置时加 `-DBUILD_TESTING=OFF`。
+
+## 项目结构与依赖
+
+| 路径 | 用途 |
+| --- | --- |
+| `include/lexer.hpp`、`src/lexer.cpp` | 词法器接口与实现，编入 `gibc_core` 静态库 |
+| `src/main.cpp` | `gibc` 命令行入口，使用 [CLI11 2.7.2](lib/CLI11/README.md) 解析参数 |
+| `lib/` | 第三方单头文件库及其 CMake 目标。CLI11 使用 [BSD-3-Clause](lib/CLI11/LICENSE)，[nlohmann/json 3.7.3](lib/nlohmann/json.hpp) 的 MIT 许可见头文件开头 |
+| `examples/sum.c` | 下文的求和示例，原路径为 `Lexers/Test/test1.c` |
+| `tests/` | C++ 测试使用 nlohmann/json 读取 `lexer_cases.json`，Python 测试将命令行输出与 `sum.tokens` 对照 |
+| `docs/grammar.md` | C 子集的词法、语法与语义规范 |
+
 ## 命令行接口
 
-| 命令 | 预期输出 |
-| --- | --- |
-| `./build/gibc --tokens examples/sum.c` | 带行列号的 Token 列表 |
-| `./build/gibc --ast examples/sum.c` | 缩进展示的语法树 |
-| `./build/gibc --check examples/sum.c` | 语义检查结果 |
-| `./build/gibc --ir examples/sum.c` | 三地址码，默认模式 |
+运行 `./build/gibc --help` 查看参数。当前省略 `--tokens` 也会执行词法分析。每行输出一个 Token 的原文、类型编号和从 1 开始的行列号，省略末尾的 EOF。词法错误写入标准错误流，包含文件名、原因和位置，退出码非零。
+
+| 命令 | 输出 | 状态 |
+| --- | --- | --- |
+| `./build/gibc --tokens examples/sum.c` | 带行列号的 Token 列表 | 已实现 |
+| `./build/gibc --ast examples/sum.c` | 缩进展示的语法树 | 计划中 |
+| `./build/gibc --check examples/sum.c` | 语义检查结果 | 计划中 |
+| `./build/gibc --ir examples/sum.c` | 三地址码 | 计划作为首版默认模式 |
 
 每个模式运行到指定阶段为止。错误写入标准错误流，给出文件、行列、阶段和原因，返回非零状态，停止后续阶段。
 
@@ -93,7 +104,7 @@ L2:
 end
 ```
 
-## 测试要求
+## 首版测试计划
 
 - **阶段输出**　比较示例程序的 Token、AST 和三地址码与预期结果，确保编号稳定且每个跳转目标恰好定义一次。
 - **表达式与控制流**　覆盖运算优先级、左结合、变量遮蔽、嵌套分支、零次循环、多层循环及 `break` 和 `continue` 的跳转目标。用 `0 && (1 / 0)` 和 `1 || (1 / 0)` 检查短路求值。

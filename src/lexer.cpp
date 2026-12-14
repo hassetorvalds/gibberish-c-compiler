@@ -1,46 +1,6 @@
-#pragma once
-#include <iostream>
+#include "lexer.hpp"
+
 #include <stdexcept>
-#include <string>
-
-enum class LexerType
-{
-    END_OF_FILE,
-    IDENTIFIER,
-    INTEGER_LITERAL,
-    KEYWORD,
-    OPERATOR,
-    WHITESPACE,
-    DELIMITER,
-    BLOCK_COMMENT,
-    LINE_COMMENT,
-    UNKNOWN
-};
-
-typedef struct Token
-{
-    LexerType type;
-    std::string value;
-    size_t line;
-    size_t column;
-} Token;
-
-class Lexer{
-    private:
-        std::string sourceCode;
-        size_t currentIndex;
-        size_t currentLine;
-        size_t currentColumn;
-
-        void Advance();
-        Token CreateToken(LexerType type, const std::string& value,
-                          size_t line, size_t column);
-
-    public:
-        Lexer(const std::string& code);
-        Token getNextToken();
-        bool isEndOfFile() const;
-};
 
 Lexer::Lexer(const std::string& code)
     : sourceCode(code), currentIndex(0), currentLine(1), currentColumn(1) {}
@@ -71,7 +31,7 @@ void Lexer::Advance()
 }
 
 Token Lexer::CreateToken(LexerType type, const std::string& value,
-                         size_t line, size_t column)
+                         std::size_t line, std::size_t column)
 {
     Token token;
     token.type = type;
@@ -93,8 +53,8 @@ Token Lexer::getNextToken()
             continue;
         }
 
-        size_t tokenLine = currentLine;
-        size_t tokenColumn = currentColumn;
+        std::size_t tokenLine = currentLine;
+        std::size_t tokenColumn = currentColumn;
 
         if (c == '/' && currentIndex + 1 < sourceCode.size() &&
             sourceCode[currentIndex + 1] == '/')

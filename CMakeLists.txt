@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.16)
+project(GibberishCC LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(MSVC)
+    add_compile_options(/W4 /utf-8)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+add_subdirectory(lib)
+
+add_library(gibc_core STATIC src/lexer.cpp)
+target_include_directories(gibc_core PUBLIC include)
+
+add_executable(gibc src/main.cpp)
+target_link_libraries(gibc PRIVATE gibc_core CLI11::CLI11)
+
+install(TARGETS gibc RUNTIME DESTINATION bin)
+install(FILES LICENSE DESTINATION share/licenses/gibc)
+install(FILES lib/CLI11/LICENSE DESTINATION share/licenses/gibc/CLI11)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
