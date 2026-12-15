@@ -14,7 +14,7 @@ fn sum_list(xs: list<i32>) -> i32 {
     for x in xs {
         total = total + x;
     }
-    return total;
+    total
 }
 
 fn main() {
@@ -47,7 +47,7 @@ b = [5];                // 合法：b 绑定可变
 b.push(6);              // 合法：list 内容可变
 ```
 
-类型可以由初始值推断，也可以显式标注。空列表和空字典需要类型标注。
+类型可以由初始值推断，也可以显式标注。空列表 `[]` 和空字典 `{:}` 需要类型标注。单独的 `{}` 表示[空块](#块表达式)，值为 `()`。
 
 ```rust
 let n: i32 = 5;         // 显式
@@ -67,7 +67,7 @@ let empty: list<i32> = [];  // 空容器必须标注
 | `str` | 字符串（不可变） | 不可变 | `char` |
 | `list<T>` | 列表 | 可变 | 类型 `T` |
 | `dict<K, V>` | 字典 | 可变 | 键 `K`、值 `V` |
-| `(T1, T2, ...)` | 元组 | 不可变 | 每个位置固定类型 |
+| `(T,)`、`(T1, T2, ...)` | 元组 | 不可变 | 每个位置固定类型 |
 | `S`（struct 名） | 结构体 | 可变 | 字段类型固定 |
 | `E`（enum 名） | 枚举 | 不可变 | 变体类型固定 |
 | `()` | 单元（无返回值） | — | — |
@@ -83,6 +83,7 @@ let first = xs[0];               // i32
 
 // 空容器必须显式标注
 let empty: list<f64> = [];
+let counts: dict<str, i32> = {:};
 
 // 字典的键为 str，值为 i32
 let d: dict<str, i32> = {"a": 1, "b": 2};
@@ -104,14 +105,40 @@ let pairs = [(1, "a"), (2, "b")];  // list<(i32, str)>
 
 列表下标越界或读取不存在的字典键会触发运行时 `panic`。可以在取值前用 `d.contains(k)` 检查键是否存在。列表和字典的 `clone()` 执行浅拷贝。
 
+### 单元素元组
+
+`(42)` 是分组表达式，值仍为整数 `42`。`(42,)` 是只含一个整数的元组。类型和模式中也要保留这个逗号。
+
+```rust
+let t: (i32,) = (42,);
+let n = t.0;             // 42
+match t {
+    (v,) => println!("{}", v),
+}
+```
+
+### 尾随逗号
+
+用逗号分隔的非空列表都可以在最后一项后加一个逗号，包括函数参数和实参、字段、枚举变体、容器类型参数、元组、模式和 `match` 分支。尾随逗号不改变项数。单元素元组的逗号仍然必写。
+
+```rust
+let pair: (i32, str,) = (1, "one",);
+let names: dict<i32, str,> = {
+    1: "one",
+    2: "two",
+};
+match pair {
+    (id, name,) => println!("{} {}", id, name,),
+}
+```
+
 ## 表达式与赋值
 
-乘除和取模优先于加减，比较优先于逻辑运算。`&&`、`||` 和三元表达式按需计算，未选中的分支不会执行。完整优先级见[表达式文法](grammar.md#表达式)。
+乘除和取模优先于加减，比较优先于逻辑运算。`&&` 和 `||` 采用短路求值。按条件选择一个值时使用 [`if` 表达式](#条件表达式)。完整优先级见[表达式文法](grammar.md#表达式)。
 
 ```rust
 let x = 1 + 2 * 3;                   // 7
 let ok = x != 0 && 21 / x == 3;      // x 为 0 时跳过除法
-let sign = x > 0 ? 1 : (x < 0 ? -1 : 0);
 
 let wide = x as i64;
 let i = 3.5 as i32;                  // 截断为 3
@@ -123,22 +150,76 @@ total = total * 2;
 
 比较时操作数类型必须一致。`as` 允许标量间的显式转换和同类型转换，不能在不同容器类型之间转换。
 
-赋值是语句，目标可以是可重新绑定的名字、可写字段或可写索引。`if`、`while`、`loop`、`for` 和 `match` 也都是语句。需要根据条件选择一个值时，使用 `条件 ? 真值 : 假值`。
+赋值是语句，目标可以是可重新绑定的名字、可写字段或可写索引。`while`、`loop` 和 `for` 也都是语句。`if` 和 [`match`](#枚举与模式匹配) 可以取值，也可以独立使用。
+
+### 块表达式
+
+普通代码块可以用在需要表达式的位置。块内的语句按顺序执行。正常执行到块末尾时，最后一个没有分号的表达式称为**尾表达式**，它的值和类型就是整个块的值和类型。没有尾表达式时，块的值为 `()`。
+
+```rust
+let n = {
+    let x = 2;
+    x + 1
+};                      // n 是 i32，值为 3
+let u = { n + 1; };     // 内层分号丢弃了计算结果，u 为 ()
+let v = {};             // 空块的值也是 ()
+```
+
+右花括号外的分号结束变量声明。块内声明的 `x` 只在块内可见。[函数体](#函数)也遵循相同的块取值规则。
+
+### 条件表达式
+
+`if` 后可以接任意多个 `elif` 分支，最后可以接一个 `else` 分支。各条件必须为 `bool`，按书写顺序依次检查。遇到第一个为真的条件后，执行对应的块并跳过其余条件和分支。所有条件都为假时执行 `else` 块。所有正常结束的分支必须给出相同类型的值。
+
+```rust
+let max = if a > b { a } else { b };
+let sign = if x > 0 {
+    1
+} elif x < 0 {
+    -1
+} else {
+    0
+};
+```
+
+省略 `else` 等价于写了 `else {}`，因此整个表达式的类型为 `()`。独立使用的 `if` 可以省略末尾分号。
+
+```rust
+if x > 0 { println!("positive"); }
+// let n = if x > 0 { 1 };  // 错误：真分支为 i32，隐含的假分支为 ()
+```
+
+通过 `return`、`break` 或 `continue` 提前离开的路径不参与结果类型检查。下例中只有 `x` 非零时才会给 `q` 赋初值。
+
+```rust
+fn quotient(x: i32) -> i32 {
+    let q = if x == 0 { return 0; } else { 12 / x };
+    return q;
+}
+```
 
 ## 函数
 
-函数参数需要类型标注。标量按值复制，容器传递共享引用。有返回值的函数要显式写出 `return 表达式;`。省略返回类型表示返回 `()`，可以省略末尾的 `return;`。
+函数参数需要类型标注。标量按值复制，容器传递共享引用。省略返回类型表示返回 `()`。
+
+函数正常执行到末尾时，返回函数体的值。末尾可以直接写一个表达式，也可以显式写 `return 表达式;`。`return` 会立即退出整个函数。
 
 ```rust
 fn add(a: i32, b: i32) -> i32 {
-    return a + b;       // 必须显式 return
+    a + b
+}
+
+fn divide(a: i32, b: i32) -> i32 {
+    if b == 0 { return 0; }
+    a / b
 }
 
 fn greet(name: str) {
     println!("hello, {}", name);
-    // 无返回值函数不需要 return;
 }
 ```
+
+`add` 中的 `a + b` 与 `return a + b;` 等价。若写成 `a + b;`，分号会丢弃结果，函数体的值变为 `()`，与声明的 `i32` 不符。若所有分支都已显式返回，函数末尾无需再写表达式。
 
 ## 控制流
 
@@ -148,7 +229,7 @@ fn greet(name: str) {
 var n = 3;
 if n > 0 {
     println!("positive");
-} else if n == 0 {
+} elif n == 0 {
     println!("zero");
 } else {
     println!("negative");
@@ -240,7 +321,27 @@ enum Shape {
 }
 ```
 
-`match` 按源码顺序尝试各分支，执行首个模式匹配且守卫成立的分支。枚举匹配必须覆盖所有变体，也可以用无守卫的 `_` 兜底。分支体可以写成块或以分号结束的表达式语句。
+`match` 对被匹配的表达式只求值一次，按源码顺序尝试各分支，执行首个模式匹配且守卫成立的分支。选中分支的值就是整个 `match` 的值。
+
+`=>` 右侧写一个表达式。需要多条语句时可以用[块表达式](#块表达式)。相邻分支之间用逗号分隔，即使前一个分支以 `}` 结束也要写逗号。最后一个分支的逗号可省略。
+
+```rust
+let s = Shape::Circle(2.0);
+let area = match s {
+    Shape::Circle(r) => {
+        let r2 = r * r;
+        PI * r2
+    },
+    Shape::Rect { w, h } => w * h,
+    Shape::Empty => 0.0,
+};
+```
+
+圆形分支中，分号结束 `r2` 的声明，尾表达式 `PI * r2` 给出面积。若在尾表达式后加分号，该分支的值就会变成 `()`，与其他分支的 `f64` 类型不一致。
+
+与 [`if` 表达式](#条件表达式)一样，所有正常结束的分支结果类型必须一致。通过 `return`、`break` 或 `continue` 提前离开的路径不参与类型统一。
+
+取值时必须覆盖所有可能的输入。即使独立使用，枚举匹配也必须穷尽。守卫可能为假，可以用无守卫的 `_` 兜底。独立使用的 `match` 可以省略末尾分号。
 
 ```rust
 let s = Shape::Circle(2.0);
@@ -248,40 +349,34 @@ let e = Shape::Rect { w: 3.0, h: 4.0 };
 let empty = Shape::Empty;
 
 match s {
-    Shape::Circle(r) => {
-        println!("circle radius {}", r);
-    }
-    Shape::Rect { w, h } => {
-        println!("rect {}x{}", w, h);
-    }
-    Shape::Empty => {
-        println!("empty");
-    }
+    Shape::Circle(r) => println!("circle radius {}", r),
+    Shape::Rect { w, h } => println!("rect {}x{}", w, h),
+    Shape::Empty => println!("empty"),
 }
 
 // 字面量与变量绑定
 let n = 2;
 match n {
-    0 => { println!("zero"); }
-    1 => { println!("one"); }
-    x => { println!("other: {}", x); }   // 变量绑定
+    0 => println!("zero"),
+    1 => println!("one"),
+    x => println!("other: {}", x),   // 变量绑定
 }
 
 // 带守卫
 match n {
-    x if x < 0 => { println!("negative"); }
-    x if x == 0 => { println!("zero"); }
-    _ => { println!("positive"); }
+    x if x < 0 => println!("negative"),
+    x if x == 0 => println!("zero"),
+    _ => println!("positive"),
 }
 
 // 元组解构
 let a = 1;
 let b = 2;
 match (a, b) {
-    (0, 0) => { println!("origin"); }
-    (x, 0) => { println!("on x-axis at {}", x); }
-    (0, y) => { println!("on y-axis at {}", y); }
-    (x, y) => { println!("({}, {})", x, y); }
+    (0, 0) => println!("origin"),
+    (x, 0) => println!("on x-axis at {}", x),
+    (0, y) => println!("on y-axis at {}", y),
+    (x, y) => println!("({}, {})", x, y),
 }
 ```
 

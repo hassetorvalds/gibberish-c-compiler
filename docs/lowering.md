@@ -38,15 +38,15 @@
 
 ### 短路求值
 
-`a && b`、`a || b` 和 `c ? x : y` 可以共用同一种控制流。条件只计算一次，两个分支分别把结果写到入口分配的 `%tmp_r`，汇合后再读取。
+逻辑短路和 `if` 取值共用同一种控制流。每个条件至多求值一次，正常到达汇合点的分支把结果写到函数入口分配的 `%tmp_r`，汇合后再读取。
 
 | 表达式 | 条件 | 真分支 | 假分支 |
 | --- | --- | --- | --- |
 | `a && b` | `a` | 求值 `b` | `const_bool 0` |
 | `a \|\| b` | `a` | `const_bool 1` | 求值 `b` |
-| `c ? x : y` | `c` | 求值 `x` | 求值 `y` |
+| `if c { x } else { y }` | `c` | 求值块 `{ x }` | 求值块 `{ y }` |
 
-以三元表达式为例，`x` 和 `y` 只会执行其中一个。
+以 `if c { x } else { y }` 为例，下面假设两个分支都能正常结束。
 
 ```text
     <c→%cond>
@@ -71,7 +71,9 @@ L_end:
 | --- | --- |
 | `[e1, e2, e3]` | `%l = list_new 3;`<br>`<e1→%v1>; list_push %l, %v1;`<br>`<e2→%v2>; list_push %l, %v2;`<br>`<e3→%v3>; list_push %l, %v3` |
 | `[]` | `%l = list_new 0` |
+| `{:}` | `%d = dict_new` |
 | `{"a": 1, "b": 2}` | `%d = dict_new;`<br>`<"a"→%k1>; <1→%v1>; dict_set %d, %k1, %v1;`<br>`<"b"→%k2>; <2→%v2>; dict_set %d, %k2, %v2` |
+| `(e,)` | `<e→%v>; %t = tuple_new %v` |
 | `(e1, e2)` | `<e1→%v1>; <e2→%v2>; %t = tuple_new %v1, %v2` |
 | `Point { x: e1, y: e2 }` | `<e1→%v1>; <e2→%v2>; %p = struct_new %v1, %v2`（字段按结构体声明顺序） |
 | `Shape::Circle(e)` | `<e→%v>; %en = enum_make <Circle_idx>, %v` |
@@ -105,18 +107,28 @@ L_end:
 
 ## 语句与块
 
+块内语句按顺序生成指令。若控制流到达块末尾且需要块的值，直接使用尾表达式的结果，无需为块本身分配栈槽。没有尾表达式时生成 `const_unit`。若块只用作语句，仍求值尾表达式并丢弃结果。已由 `return`、`break` 或 `continue` 终止的路径不生成块结果。
+
 | AST | IR |
 | --- | --- |
+| `{ s; e }`（取值） | `<s→IR>; <e→%t>`（块的结果为 `%t`） |
+| `{ e; }`（取值） | `<e→%t>; %u = const_unit`（丢弃 `%t`，块的结果为 `%u`） |
 | `{ s1; s2; s3; }` | `<s1→IR>; <s2→IR>; <s3→IR>`（顺序拼接） |
 | `return;` | `ret` |
-| `return e;` | `<e→%t>; ret %t` |
+| `return e;` 或函数体的尾表达式 `e`（返回非单元值） | `<e→%t>; ret %t` |
 | `break;` | `br <enclosing_loop_end>` |
 | `continue;` | `br <continue_target>` |
 | `e;`（表达式语句） | `<e→%t>`（丢弃 `%t`） |
 
+仅在正常到达函数末尾的路径上生成隐式返回。若尾表达式是 `if` 或 `match`，在分支汇合后返回结果。若所有分支都已返回，则不追加 `ret`。返回 `()` 时，先求值返回表达式（若有），再生成无操作数的 `ret`。
+
 ## 控制流
 
-条件分支中，已经通过 `ret` 或 `br` 结束的块无需再追加跳转。下表假定分支体正常执行到末尾。
+`if` 取值时按[短路求值](#短路求值)生成分支。提前返回或跳出当前分支的路径不写结果槽，也不跳到汇合点。若所有路径都提前离开，省去汇合块和结果读取。
+
+每个 `elif` 生成一个条件测试块。前一个条件为假时才跳到这个测试块。所有选中的分支共用同一个结果槽和汇合点。最后一个条件为假时跳到 `else` 块，若省略了 `else`，则直接跳到汇合点。若需要 `()` 类型的结果，在汇合点生成 `const_unit` 即可。
+
+下表中的 `if` 只用于执行语句，省去结果槽，并假定分支体正常执行到末尾。
 
 | AST | IR |
 | --- | --- |
@@ -148,6 +160,8 @@ L_end:
 
 `match` 的被匹配表达式只求值一次。按源码顺序测试每个模式，成功后先绑定变量，再求值守卫。模式不匹配或守卫为假时继续下一分支。无守卫的兜底分支可以省去测试。
 
+取值时在函数入口分配一个结果槽 `%tmp_r`。下例展示一个带守卫的分支和最后的兜底分支，两者都能正常结束。
+
 ```text
     <e→%scrut>
     <测试模式→%ok>
@@ -157,12 +171,18 @@ L_bind:
     <守卫→%cond>
     br_cond %cond, L_body, L_next
 L_body:
-    <分支体→IR>
+    <分支体→%v>
+    store %tmp_r, %v
     br L_end
 L_next:
-    <下一个分支→IR>
+    <兜底分支体→%fallback>
+    store %tmp_r, %fallback
+    br L_end
 L_end:
+    %r = load %tmp_r
 ```
+
+提前执行 `return`、`break` 或 `continue` 的路径不写结果槽，也不跳到汇合点。若所有路径都提前退出，则省去结果槽和汇合块。独立使用且丢弃结果时，只省去结果槽及其读写，保留模式测试、守卫和分支体的求值。
 
 | 模式 | 测试 IR | 绑定 IR |
 | --- | --- | --- |
@@ -172,15 +192,16 @@ L_end:
 | `Shape::Circle(r)` | `%tag = enum_tag %scrut; %ok = eq %tag, <Circle_idx>` | `%v = enum_field %scrut, 0; store %v_r, %v` |
 | `Shape::Rect { w, h }` | `%tag = enum_tag %scrut; %ok = eq %tag, <Rect_idx>` | `%v0 = enum_field %scrut, 0; store %v_w, %v0; %v1 = enum_field %scrut, 1; store %v_h, %v1` |
 | `Shape::Empty` | `%tag = enum_tag %scrut; %ok = eq %tag, <Empty_idx>` | 无 |
+| `(v,)`（单元素元组） | 无测试 | `%t0 = tuple_get %scrut, 0; store %v_v, %t0` |
 | `(a, b)`（元组） | 无测试 | `%t0 = tuple_get %scrut, 0; store %v_a, %t0; %t1 = tuple_get %scrut, 1; store %v_b, %t1` |
 | `P1 \| P2`（或模式） | 分别测试，任一为真即匹配 | 按匹配成功的分支绑定 |
 | 带守卫 `pat if cond` | 先测 `pat`，再求 `cond` 为 `bool`，两者都真才进块 | 绑定来自 `pat` |
 
-类型检查器负责枚举匹配的穷尽性验证。无守卫的通配符或变量绑定可以覆盖剩余情况。
+类型检查器验证所有取值的 `match` 和所有枚举匹配的穷尽性，保证没有路径会读取未写入的结果槽。无守卫的通配符或变量绑定可以覆盖剩余情况。
 
 ## 完整示例
 
-[语言指南中的求和程序](language.md#第一个程序)把列表 `[1, 2, 3]` 传给 `sum_list`，打印返回值 `6`。下面是预期 IR，假设常量池下标 `0` 存放格式串 `"{}"`。
+[语言指南中的求和程序](language.md#第一个程序)把列表 `[1, 2, 3]` 传给 `sum_list`，打印返回值 `6`。`sum_list` 的尾表达式 `total` 在 `L_end` 中翻译为一次 `load` 和一条 `ret %result`，与显式写 `return total;` 产生相同的 IR。下面假设常量池下标 `0` 存放格式串 `"{}"`。
 
 ```text
 func sum_list(xs: Value) -> Value {
