@@ -21,16 +21,25 @@ int main(int argc, char **argv)
 
   for (const auto &test : cases)
   {
-    Lexer lexer(test.at("source").get<std::string>());
+    gibc::Lexer lexer(test.at("source").get<std::string>());
     json actual = json::array();
     try
     {
-      Token token;
-      do
+      while (true)
       {
-        token = lexer.getNextToken();
-        actual.push_back({static_cast<int>(token.type), token.value, token.line, token.column});
-      } while (token.type != LexerType::END_OF_FILE);
+        const auto token = lexer.nextToken();
+        actual.push_back({std::string(gibc::tokenTypeName(token.type)), token.lexeme, token.line, token.column});
+        if (token.type == gibc::TokenType::END_OF_FILE)
+        {
+          const auto eof = lexer.nextToken();
+          if (eof.type != token.type || !eof.lexeme.empty() || eof.line != token.line || eof.column != token.column)
+          {
+            std::cerr << "Unstable EOF for " << test.at("source") << '\n';
+            return 1;
+          }
+          break;
+        }
+      }
     }
     catch (const std::runtime_error &error)
     {

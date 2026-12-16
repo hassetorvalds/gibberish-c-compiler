@@ -1,37 +1,23 @@
 #include "lexer/lexer.hpp"
 
-void Lexer::skipTrivia()
+namespace gibc
 {
-  while (!isEndOfFile())
+  void Lexer::skipTrivia()
   {
-    const char c = peek();
-    if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+    while (!atEnd())
     {
-      advance();
-      continue;
-    }
-
-    if (c != '/' || (peek(1) != '/' && peek(1) != '*'))
-      return;
-
-    const Cursor start = cursor;
-    const bool lineComment = peek(1) == '/';
-    advance();
-    advance();
-    if (lineComment)
-    {
-      while (!isEndOfFile() && peek() != '\r' && peek() != '\n')
+      const char c = peek();
+      if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+      {
         advance();
-      continue;
-    }
+        continue;
+      }
 
-    while (peek() != '*' || peek(1) != '/')
-    {
-      if (isEndOfFile())
-        fail(start, "unterminated block comment");
-      advance();
+      if (c != '/' || peek(1) != '/')
+        return;
+
+      while (!atEnd() && peek() != '\r' && peek() != '\n')
+        advance();
     }
-    advance();
-    advance();
   }
 }

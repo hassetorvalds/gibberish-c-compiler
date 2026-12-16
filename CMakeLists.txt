@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(GibberishCC LANGUAGES CXX)
+project(GibCC DESCRIPTION "Compiler for the Gibberish language" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,10 +15,12 @@ endif()
 add_subdirectory(lib)
 
 add_library(gibc_core STATIC
+    src/lexer/token.cpp
     src/lexer/lexer.cpp
     src/lexer/trivia.cpp
     src/lexer/identifier.cpp
     src/lexer/number.cpp
+    src/lexer/literal.cpp
     src/lexer/operator.cpp
 )
 target_include_directories(gibc_core PUBLIC include)

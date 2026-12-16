@@ -1,61 +1,99 @@
 #include "lexer/lexer.hpp"
 
 #include <stdexcept>
+#include <utility>
 
-Lexer::Lexer(const std::string &code) : sourceCode(code)
+namespace gibc
 {
-}
-
-bool Lexer::isEndOfFile() const
-{
-  return cursor.offset >= sourceCode.size();
-}
-
-char Lexer::peek(std::size_t ahead) const
-{
-  if (ahead >= sourceCode.size() - cursor.offset)
-    return '\0';
-  return sourceCode[cursor.offset + ahead];
-}
-
-void Lexer::advance()
-{
-  if (isEndOfFile())
-    return;
-
-  const char c = sourceCode[cursor.offset++];
-  if (c == '\r' || c == '\n')
+  Lexer::Lexer(std::string text) : source(std::move(text))
   {
-    // CRLF 占两个字节，行号只增加一次。
-    if (c == '\r' && peek() == '\n')
-      ++cursor.offset;
-    ++cursor.line;
-    cursor.column = 1;
   }
-  else
+
+  bool Lexer::atEnd() const
   {
-    ++cursor.column;
+    return cursor.offset >= source.size();
   }
-}
 
-Token Lexer::makeToken(LexerType type, Cursor start) const
-{
-  return {type, sourceCode.substr(start.offset, cursor.offset - start.offset), start.line, start.column};
-}
+  char Lexer::peek(std::size_t ahead) const
+  {
+    if (ahead >= source.size() - cursor.offset)
+      return '\0';
+    return source[cursor.offset + ahead];
+  }
 
-void Lexer::fail(Cursor start, const std::string &message)
-{
-  throw std::runtime_error(message + " at " + std::to_string(start.line) + ":" + std::to_string(start.column));
-}
+  bool Lexer::isUnicodeScalar(char32_t value)
+  {
+    return value <= 0x10FFFF && !(value >= 0xD800 && value <= 0xDFFF);
+  }
 
-Token Lexer::getNextToken()
-{
-  skipTrivia();
-  if (isEndOfFile())
-    return makeToken(LexerType::END_OF_FILE, cursor);
-  if (isIdentifierStart(peek()))
-    return scanIdentifier();
-  if (isDigit(peek()))
-    return scanNumber();
-  return scanSymbol();
+  std::size_t Lexer::utf8Width() const
+  {
+    const auto first = static_cast<unsigned char>(peek());
+    if (first < 0x80)
+      return 1;
+    if (first < 0xC2 || first > 0xF4)
+      fail(cursor, "invalid UTF-8");
+
+    const std::size_t width = first < 0xE0 ? 2 : first < 0xF0 ? 3 : 4;
+    char32_t value = first & (0x7F >> width);
+    for (std::size_t i = 1; i < width; ++i)
+    {
+      const auto byte = static_cast<unsigned char>(peek(i));
+      if ((byte & 0xC0) != 0x80)
+        fail(cursor, "invalid UTF-8");
+      value = (value << 6) | (byte & 0x3F);
+    }
+    // 拒绝过长编码、代理码点和超出 Unicode 范围的值。
+    if ((width == 3 && value < 0x800) || (width == 4 && value < 0x10000) || !isUnicodeScalar(value))
+      fail(cursor, "invalid UTF-8");
+    return width;
+  }
+
+  void Lexer::advance()
+  {
+    if (atEnd())
+      return;
+
+    const char c = peek();
+    cursor.offset += utf8Width();
+    if (c == '\r' || c == '\n')
+    {
+      // 每次消费一个标量值，CRLF 只换行一次。
+      if (c != '\n' || cursor.offset < 2 || source[cursor.offset - 2] != '\r')
+        ++cursor.line;
+      cursor.column = 1;
+    }
+    else
+    {
+      ++cursor.column;
+    }
+  }
+
+  void Lexer::fail(Cursor position, std::string_view message)
+  {
+    throw std::runtime_error(std::string(message) + " at " + std::to_string(position.line) + ":" +
+                             std::to_string(position.column));
+  }
+
+  Token Lexer::nextToken()
+  {
+    skipTrivia();
+    const Cursor start = cursor;
+    const TokenType type = scanToken();
+    previousType = type;
+    return {type, source.substr(start.offset, cursor.offset - start.offset), start.line, start.column};
+  }
+
+  TokenType Lexer::scanToken()
+  {
+    if (atEnd())
+      return TokenType::END_OF_FILE;
+    if (isIdentifierStart(peek()))
+      return scanIdentifier();
+    if (isDigit(peek()))
+      return previousType == TokenType::DOT ? scanTupleIndex() : scanNumber();
+    if (peek() == '\'' || peek() == '"')
+      return scanQuotedLiteral();
+    return scanSymbol();
+  }
 }

@@ -11,9 +11,9 @@
 
 int main(int argc, char **argv)
 {
-  CLI::App app{"GibCC - C subset compiler"};
+  CLI::App app{"GibCC - Compiler for the Gibberish language"};
   std::string path;
-  app.add_option("source", path, "C source file")->required()->check(CLI::ExistingFile);
+  app.add_option("source", path, "Gibberish source file (.gib)")->required()->check(CLI::ExistingFile);
   app.add_flag("--tokens", "Print tokens with line and column numbers (default)");
   CLI11_PARSE(app, argc, argv);
 
@@ -26,16 +26,15 @@ int main(int argc, char **argv)
 
   try
   {
-    const std::string source{std::istreambuf_iterator<char>(input), {}};
-    Lexer lexer(source);
+    gibc::Lexer lexer(std::string{std::istreambuf_iterator<char>(input), {}});
     std::ostringstream output;
     while (true)
     {
-      const Token token = lexer.getNextToken();
-      if (token.type == LexerType::END_OF_FILE)
+      const auto token = lexer.nextToken();
+      if (token.type == gibc::TokenType::END_OF_FILE)
         break;
 
-      output << "Token: " << token.value << ", Type: " << static_cast<int>(token.type) << ", Line: " << token.line
+      output << "Token: " << token.lexeme << ", Type: " << gibc::tokenTypeName(token.type) << ", Line: " << token.line
              << ", Column: " << token.column << '\n';
     }
     std::cout << output.str();

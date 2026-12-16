@@ -1,0 +1,13 @@
+fn sum_list(xs: list<i32>) -> i32 {
+    var total: i32 = 0;
+    for x in xs {
+        total = total + x;
+    }
+    total
+}
+
+fn main() {
+    let a = [1, 2, 3];
+    let s = sum_list(a);
+    print("{}", s);
+}

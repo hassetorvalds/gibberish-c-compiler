@@ -1,26 +1,27 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
+#include <string_view>
 
-enum class LexerType
+namespace gibc
 {
-  END_OF_FILE,
-  IDENTIFIER,
-  INTEGER_LITERAL,
-  KEYWORD,
-  OPERATOR,
-  WHITESPACE,
-  DELIMITER,
-  BLOCK_COMMENT,
-  LINE_COMMENT,
-  UNKNOWN
-};
+  enum class TokenType
+  {
+#define G_TOKEN(name, spelling) name,
+#include "lexer/token.def"
+#undef G_TOKEN
+  };
 
-struct Token
-{
-  LexerType type;
-  std::string value;
-  std::size_t line;
-  std::size_t column;
-};
+  std::string_view tokenTypeName(TokenType type);
+  std::optional<TokenType> fixedTokenType(std::string_view spelling);
+
+  struct Token
+  {
+    TokenType type;
+    std::string lexeme;
+    std::size_t line;
+    std::size_t column;
+  };
+}
