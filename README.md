@@ -18,7 +18,7 @@ cd build
 ctest --output-on-failure
 ```
 
-`--tokens` 是默认模式。表格从左到右展示起始行号、列号、[类型名](include/lexer/token.def)和原文。以下是[示例输出](tests/sum.tokens)的前几行。
+`--tokens` 是默认模式。表格从左到右展示起始行号、列号、[类型名](include/lexer/token.hpp)和原文。以下是[示例输出](tests/sum.tokens)的前几行。
 
 ```text
 Line  Col  Type             Lexeme

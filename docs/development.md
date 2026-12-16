@@ -14,7 +14,7 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 `gibc::Lexer::nextToken()` 每次返回一个 `gibc::Token`，直到 `TokenType::END_OF_FILE`。解析器可以直接匹配 `token.type`，例如 `TokenType::KW_LET`、`TokenType::TYPE_I32` 或 `TokenType::PLUS_ASSIGN`。`token.lexeme` 持有原文，词法器销毁后仍可读取。
 
-[token.def](../include/lexer/token.def) 用 `G_TOKEN(name, spelling)` 列出 Gibberish 的词法单元。`token.hpp` 和 `token.cpp` 分别展开这份清单，生成 `TokenType` 枚举和类型信息表。标识符、数字、字符、字符串、元组位置和 EOF 的拼写栏留空。命令行与测试使用 `tokenTypeName()` 返回的名称，调整枚举顺序不会改变输出。
+[token.hpp](../include/lexer/token.hpp) 直接列出 `TokenType` 的枚举项。[token.cpp](../src/lexer/token.cpp) 按枚举顺序保存类型名和固定拼写。增删或调整枚举项时，需要同步更新这张表。没有固定拼写的 Token 和 EOF 使用空字符串。
 
 ### 模块分工
 
@@ -22,7 +22,7 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 | 模块 | 主要文件 | 职责 |
 | --- | --- | --- |
-| [lexer](../src/lexer/) | [token.hpp](../include/lexer/token.hpp)、`token.def`、`token.cpp` | 定义 Token，提供类型名称和固定拼写查找 |
+| [lexer](../src/lexer/) | [token.hpp](../include/lexer/token.hpp)、`token.cpp` | 定义 Token，提供类型名称和固定拼写查找 |
 | [lexer](../src/lexer/) | `lexer.hpp`、`lexer.cpp` | 跟踪游标和源码位置，选择扫描函数，构造 Token |
 | [lexer](../src/lexer/) | `trivia.cpp`、`identifier.cpp`、`operator.cpp` | 跳过空白与行注释，识别名称、保留字、布尔值、通配符、运算符与分隔符 |
 | [lexer](../src/lexer/) | `number.cpp`、`literal.cpp` | 扫描数字与元组位置，检查字符、字符串和转义 |
