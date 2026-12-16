@@ -1,5 +1,4 @@
 #include "parser/parser.hpp"
 
-// TODO 按 Block、Declaration、Assignment 和 Statement 规则构造节点。
-// 在块和 for 初始化中复用声明、赋值解析，由调用方消费分号。
-// 递归解析嵌套语句，使 else 归属最近一个未配对的 if。
+// TODO 按 Block 规则区分语句和尾表达式。let、var 和 for-in 复用模式解析。
+// 解析 SimpleStmt 时先读取表达式，再根据赋值运算符或分号区分赋值和表达式语句。

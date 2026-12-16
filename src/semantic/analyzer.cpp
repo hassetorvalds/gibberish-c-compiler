@@ -1,6 +1,6 @@
 #include "semantic/analyzer.hpp"
 #include "semantic/symbol_table.hpp"
 
-// TODO 按源码顺序遍历块，在检查初始化式前登记声明，绑定读取和赋值目标。
-// for 的作用域覆盖初始化、条件、更新和循环体。用循环深度检查 break 和 continue。
-// 检查 main 函数体的最后一项是否为显式 return 语句。
+// TODO 检查名称绑定、类型和可变性。拒绝 let、var 和 for-in 中可能匹配失败的模式。
+// 检查 break 和 continue 所属的循环，以及显式返回值和函数体尾表达式的类型。
+// Gibberish 的入口函数 main 无参数，返回 ()。
