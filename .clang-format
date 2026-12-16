@@ -1,0 +1,18 @@
+BasedOnStyle: LLVM
+IndentWidth: 2
+NamespaceIndentation: All
+ContinuationIndentWidth: 2
+ConstructorInitializerIndentWidth: 2
+UseTab: Never
+ColumnLimit: 120
+
+PointerAlignment: Right
+ReferenceAlignment: Right
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: None
+AllowShortLambdasOnASingleLine: None
+AllowShortEnumsOnASingleLine: false
+
+SortIncludes: Never
+FixNamespaceComments: false
+ReflowComments: false
