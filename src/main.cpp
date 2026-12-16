@@ -1,3 +1,4 @@
+#include "common/diagnostic.hpp"
 #include "lexer/lexer.hpp"
 
 #include <CLI11.hpp>
@@ -7,10 +8,8 @@
 #include <iomanip>
 #include <iostream>
 #include <iterator>
-#include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace
@@ -45,25 +44,23 @@ namespace
     }
   }
 
-  void printTokens(std::ostream &out, gibc::Lexer &lexer)
+  void printTokens(std::ostream &out, const std::vector<gibc::Token> &tokens)
   {
-    // 扫描成功后再输出，避免词法错误留下半张表。
-    std::vector<gibc::Token> tokens;
+    std::size_t maxLine = 0;
     std::size_t maxColumn = 0;
     std::size_t maxTypeLength = 4;
-    while (true)
+    for (const auto &token : tokens)
     {
-      auto token = lexer.nextToken();
       if (token.type == gibc::TokenType::END_OF_FILE)
         break;
-      maxColumn = std::max(maxColumn, token.column);
+      maxLine = token.range.begin.line;
+      maxColumn = std::max(maxColumn, token.range.begin.column);
       maxTypeLength = std::max(maxTypeLength, gibc::tokenTypeName(token.type).size());
-      tokens.push_back(std::move(token));
     }
-    if (tokens.empty())
+    if (maxLine == 0)
       return;
 
-    const int lineWidth = std::max(4, static_cast<int>(std::to_string(tokens.back().line).size()));
+    const int lineWidth = std::max(4, static_cast<int>(std::to_string(maxLine).size()));
     const int colWidth = std::max(3, static_cast<int>(std::to_string(maxColumn).size()));
     const int typeWidth = static_cast<int>(maxTypeLength);
     auto printColumns = [&](auto line, auto column, std::string_view type)
@@ -78,7 +75,9 @@ namespace
     out << "------\n";
     for (const auto &token : tokens)
     {
-      printColumns(token.line, token.column, gibc::tokenTypeName(token.type));
+      if (token.type == gibc::TokenType::END_OF_FILE)
+        break;
+      printColumns(token.range.begin.line, token.range.begin.column, gibc::tokenTypeName(token.type));
       printLexeme(out, token.lexeme);
       out << '\n';
     }
@@ -103,16 +102,16 @@ int main(int argc, char **argv)
   try
   {
     gibc::Lexer lexer(std::string{std::istreambuf_iterator<char>(input), {}});
-    printTokens(std::cout, lexer);
+    printTokens(std::cout, lexer.tokenize());
   }
   catch (const std::ios_base::failure &error)
   {
     std::cerr << path << ": cannot read source file: " << error.what() << '\n';
     return 1;
   }
-  catch (const std::runtime_error &error)
+  catch (const gibc::Diagnostic &error)
   {
-    std::cerr << path << ": Lexer error: " << error.what() << '\n';
+    std::cerr << error.format(path) << '\n';
     return 1;
   }
 }

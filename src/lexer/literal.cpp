@@ -6,7 +6,7 @@ namespace gibc
 {
   void Lexer::scanEscape()
   {
-    const Cursor start = cursor;
+    const SourceLocation start = cursor;
     advance(); // 反斜杠
     if (atEnd())
       fail(start, "incomplete escape");
@@ -43,7 +43,7 @@ namespace gibc
 
   TokenType Lexer::scanQuotedLiteral()
   {
-    const Cursor start = cursor;
+    const SourceLocation start = cursor;
     const char quote = peek();
     const bool character = quote == '\'';
     advance();

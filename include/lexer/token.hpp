@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstddef>
+#include "common/source.hpp"
 #include <optional>
 #include <string>
 #include <string_view>
@@ -104,7 +104,6 @@ namespace gibc
   {
     TokenType type;
     std::string lexeme;
-    std::size_t line;
-    std::size_t column;
+    SourceRange range;
   };
 }

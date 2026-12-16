@@ -1,0 +1,113 @@
+#include "common/diagnostic.hpp"
+#include "lexer/lexer.hpp"
+#include "parser/token_stream.hpp"
+
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+
+namespace
+{
+  using namespace gibc;
+  using parser::TokenStream;
+
+  void require(bool condition, const char *message)
+  {
+    if (!condition)
+      throw std::logic_error(message);
+  }
+
+  void checkPosition(SourceLocation loc, std::size_t offset, std::size_t line, std::size_t column)
+  {
+    require(loc.offset == offset && loc.line == line && loc.column == column, "wrong source location");
+  }
+
+  void testLocations()
+  {
+    const auto tokens = Lexer(u8"\"中\r\n文\"\tx").tokenize();
+    require(tokens.size() == 3, "missing token or EOF");
+    checkPosition(tokens[0].range.begin, 0, 1, 1);
+    checkPosition(tokens[0].range.end, 10, 2, 3);
+    checkPosition(tokens[1].range.begin, 11, 2, 4);
+    checkPosition(tokens[1].range.end, 12, 2, 5);
+    checkPosition(tokens[2].range.begin, 12, 2, 5);
+    checkPosition(tokens[2].range.end, 12, 2, 5);
+  }
+
+  void testStream()
+  {
+    const auto tokens = Lexer("let x = 1\n}").tokenize();
+    TokenStream stream(tokens);
+    require(stream.peek(1).lexeme == "x", "lookahead");
+    require(!stream.match(TokenType::KW_VAR) && stream.check(TokenType::KW_LET), "failed match moved cursor");
+    require(stream.match(TokenType::KW_LET), "match let");
+    require(stream.expect(TokenType::IDENTIFIER).lexeme == "x", "expect identifier");
+    require(stream.advance().type == TokenType::ASSIGN, "advance");
+    stream.expect(TokenType::INTEGER_LITERAL);
+    try
+    {
+      stream.expect(TokenType::SEMICOLON);
+      require(false, "missing parser diagnostic");
+    }
+    catch (const Diagnostic &error)
+    {
+      require(error.stage == Stage::Parser, "parser stage");
+      checkPosition(error.location, 10, 2, 1);
+      require(error.format("a.gib") == "a.gib: Parser error: expected SEMICOLON, got RBRACE at 2:1", "parser message");
+    }
+    require(stream.peek(std::numeric_limits<std::size_t>::max()).type == TokenType::END_OF_FILE, "large lookahead");
+    stream.expect(TokenType::RBRACE);
+    require(stream.atEnd() && &stream.advance() == &tokens.back() && stream.atEnd(), "unstable EOF");
+  }
+
+  void testEnd()
+  {
+    const auto tokens = Lexer("// comment\r\n").tokenize();
+    TokenStream stream(tokens);
+    require(tokens.size() == 1 && stream.atEnd(), "comment-only input");
+    checkPosition(stream.peek().range.begin, 12, 2, 1);
+    for (const std::vector<Token> &invalid : std::vector<std::vector<Token>>{
+           {}, {Token{TokenType::IDENTIFIER, "x", {}}}, {tokens.back(), tokens.back()}})
+    {
+      try
+      {
+        TokenStream bad(invalid);
+        require(false, "accepted malformed token sequence");
+      }
+      catch (const std::invalid_argument &)
+      {
+      }
+    }
+  }
+
+  void testDiagnostic()
+  {
+    try
+    {
+      Lexer(u8"// 中\n @").tokenize();
+      require(false, "missing lexer diagnostic");
+    }
+    catch (const Diagnostic &error)
+    {
+      require(error.stage == Stage::Lexer, "lexer stage");
+      checkPosition(error.location, 8, 2, 2);
+      require(error.format("a.gib") == "a.gib: Lexer error: illegal character '@' at 2:2", "lexer message");
+    }
+  }
+}
+
+int main()
+{
+  try
+  {
+    testLocations();
+    testStream();
+    testEnd();
+    testDiagnostic();
+  }
+  catch (const std::exception &error)
+  {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+}

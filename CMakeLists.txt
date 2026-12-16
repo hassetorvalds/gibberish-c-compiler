@@ -15,6 +15,8 @@ endif()
 add_subdirectory(lib)
 
 add_library(gibc_core STATIC
+    src/common/diagnostic.cpp
+    src/parser/token_stream.cpp
     src/lexer/token.cpp
     src/lexer/lexer.cpp
     src/lexer/trivia.cpp

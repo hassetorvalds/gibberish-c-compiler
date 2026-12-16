@@ -28,11 +28,13 @@ int main(int argc, char **argv)
       while (true)
       {
         const auto token = lexer.nextToken();
-        actual.push_back({std::string(gibc::tokenTypeName(token.type)), token.lexeme, token.line, token.column});
+        actual.push_back({std::string(gibc::tokenTypeName(token.type)), token.lexeme,
+                            token.range.begin.line, token.range.begin.column});
         if (token.type == gibc::TokenType::END_OF_FILE)
         {
           const auto eof = lexer.nextToken();
-          if (eof.type != token.type || !eof.lexeme.empty() || eof.line != token.line || eof.column != token.column)
+          if (eof.type != token.type || !eof.lexeme.empty() ||
+              eof.range.begin.line != token.range.begin.line || eof.range.begin.column != token.range.begin.column)
           {
             std::cerr << "Unstable EOF for " << test.at("source") << '\n';
             return 1;

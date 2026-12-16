@@ -1,6 +1,7 @@
 #include "lexer/lexer.hpp"
 
-#include <stdexcept>
+#include "common/diagnostic.hpp"
+
 #include <utility>
 
 namespace gibc
@@ -69,19 +70,28 @@ namespace gibc
     }
   }
 
-  void Lexer::fail(Cursor position, std::string_view message)
+  void Lexer::fail(SourceLocation position, std::string_view message)
   {
-    throw std::runtime_error(std::string(message) + " at " + std::to_string(position.line) + ":" +
-                             std::to_string(position.column));
+    throw Diagnostic(Stage::Lexer, position, message);
+  }
+
+  std::vector<Token> Lexer::tokenize()
+  {
+    std::vector<Token> tokens;
+    do
+    {
+      tokens.push_back(nextToken());
+    } while (tokens.back().type != TokenType::END_OF_FILE);
+    return tokens;
   }
 
   Token Lexer::nextToken()
   {
     skipTrivia();
-    const Cursor start = cursor;
+    const SourceLocation start = cursor;
     const TokenType type = scanToken();
     previousType = type;
-    return {type, source.substr(start.offset, cursor.offset - start.offset), start.line, start.column};
+    return {type, source.substr(start.offset, cursor.offset - start.offset), {start, cursor}};
   }
 
   TokenType Lexer::scanToken()

@@ -7,3 +7,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME cli COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test_cli.py" "$<TARGET_FILE:gibc>")
 endif()
+
+add_executable(frontend_test test_frontend.cpp)
+target_link_libraries(frontend_test PRIVATE gibc_core)
+add_test(NAME frontend COMMAND frontend_test)

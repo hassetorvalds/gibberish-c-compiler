@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace gibc
 {
@@ -13,15 +14,9 @@ namespace gibc
   public:
     explicit Lexer(std::string text);
     Token nextToken();
+    std::vector<Token> tokenize(); // 从当前光标扫描到 EOF，包含 EOF
 
   private:
-    struct Cursor
-    {
-      std::size_t offset = 0;
-      std::size_t line = 1;
-      std::size_t column = 1;
-    };
-
     enum class Radix
     {
       Decimal,
@@ -29,14 +24,14 @@ namespace gibc
     };
 
     std::string source;
-    Cursor cursor;
+    SourceLocation cursor;
     TokenType previousType = TokenType::END_OF_FILE;
 
     bool atEnd() const;
     char peek(std::size_t ahead = 0) const;
     void advance();
     std::size_t utf8Width() const;
-    [[noreturn]] static void fail(Cursor position, std::string_view message);
+    [[noreturn]] static void fail(SourceLocation position, std::string_view message);
 
     static bool isIdentifierStart(char c);
     static bool isDigit(char c);
