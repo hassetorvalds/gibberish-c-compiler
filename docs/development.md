@@ -10,6 +10,8 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 词法器按 UTF-8 读取源码，行列号从 1 开始。列按 Unicode 标量值计数，制表符占一列，CR、LF 和 CRLF 各算一次换行。Token 保留源码原文，包括引号、转义和数字分隔符。命令行省略序列末尾的 EOF，扫描成功后一次性输出结果。出现词法错误时，程序将文件名、错误原因和位置写入标准错误流，并以非零状态退出。
 
+命令行表格按源码位置和类型名自动调整列宽。`Lexeme` 列完整显示原文，将实际换行、制表符等控制字符显示为转义序列，使每个 Token 各占一行。空文件或仅有空白和注释时不输出表头。
+
 `gibc::Lexer::nextToken()` 每次返回一个 `gibc::Token`，直到 `TokenType::END_OF_FILE`。解析器可以直接匹配 `token.type`，例如 `TokenType::KW_LET`、`TokenType::TYPE_I32` 或 `TokenType::PLUS_ASSIGN`。`token.lexeme` 持有原文，词法器销毁后仍可读取。
 
 [token.def](../include/lexer/token.def) 用 `G_TOKEN(name, spelling)` 列出 Gibberish 的词法单元。`token.hpp` 和 `token.cpp` 分别展开这份清单，生成 `TokenType` 枚举和类型信息表。标识符、数字、字符、字符串、元组位置和 EOF 的拼写栏留空。命令行与测试使用 `tokenTypeName()` 返回的名称，调整枚举顺序不会改变输出。

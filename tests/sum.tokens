@@ -1,66 +1,68 @@
-Token: fn, Type: KW_FN, Line: 1, Column: 1
-Token: sum_list, Type: IDENTIFIER, Line: 1, Column: 4
-Token: (, Type: LPAREN, Line: 1, Column: 12
-Token: xs, Type: IDENTIFIER, Line: 1, Column: 13
-Token: :, Type: COLON, Line: 1, Column: 15
-Token: list, Type: TYPE_LIST, Line: 1, Column: 17
-Token: <, Type: LESS, Line: 1, Column: 21
-Token: i32, Type: TYPE_I32, Line: 1, Column: 22
-Token: >, Type: GREATER, Line: 1, Column: 25
-Token: ), Type: RPAREN, Line: 1, Column: 26
-Token: ->, Type: ARROW, Line: 1, Column: 28
-Token: i32, Type: TYPE_I32, Line: 1, Column: 31
-Token: {, Type: LBRACE, Line: 1, Column: 35
-Token: var, Type: KW_VAR, Line: 2, Column: 5
-Token: total, Type: IDENTIFIER, Line: 2, Column: 9
-Token: :, Type: COLON, Line: 2, Column: 14
-Token: i32, Type: TYPE_I32, Line: 2, Column: 16
-Token: =, Type: ASSIGN, Line: 2, Column: 20
-Token: 0, Type: INTEGER_LITERAL, Line: 2, Column: 22
-Token: ;, Type: SEMICOLON, Line: 2, Column: 23
-Token: for, Type: KW_FOR, Line: 3, Column: 5
-Token: x, Type: IDENTIFIER, Line: 3, Column: 9
-Token: in, Type: KW_IN, Line: 3, Column: 11
-Token: xs, Type: IDENTIFIER, Line: 3, Column: 14
-Token: {, Type: LBRACE, Line: 3, Column: 17
-Token: total, Type: IDENTIFIER, Line: 4, Column: 9
-Token: =, Type: ASSIGN, Line: 4, Column: 15
-Token: total, Type: IDENTIFIER, Line: 4, Column: 17
-Token: +, Type: PLUS, Line: 4, Column: 23
-Token: x, Type: IDENTIFIER, Line: 4, Column: 25
-Token: ;, Type: SEMICOLON, Line: 4, Column: 26
-Token: }, Type: RBRACE, Line: 5, Column: 5
-Token: total, Type: IDENTIFIER, Line: 6, Column: 5
-Token: }, Type: RBRACE, Line: 7, Column: 1
-Token: fn, Type: KW_FN, Line: 9, Column: 1
-Token: main, Type: IDENTIFIER, Line: 9, Column: 4
-Token: (, Type: LPAREN, Line: 9, Column: 8
-Token: ), Type: RPAREN, Line: 9, Column: 9
-Token: {, Type: LBRACE, Line: 9, Column: 11
-Token: let, Type: KW_LET, Line: 10, Column: 5
-Token: a, Type: IDENTIFIER, Line: 10, Column: 9
-Token: =, Type: ASSIGN, Line: 10, Column: 11
-Token: [, Type: LBRACKET, Line: 10, Column: 13
-Token: 1, Type: INTEGER_LITERAL, Line: 10, Column: 14
-Token: ,, Type: COMMA, Line: 10, Column: 15
-Token: 2, Type: INTEGER_LITERAL, Line: 10, Column: 17
-Token: ,, Type: COMMA, Line: 10, Column: 18
-Token: 3, Type: INTEGER_LITERAL, Line: 10, Column: 20
-Token: ], Type: RBRACKET, Line: 10, Column: 21
-Token: ;, Type: SEMICOLON, Line: 10, Column: 22
-Token: let, Type: KW_LET, Line: 11, Column: 5
-Token: s, Type: IDENTIFIER, Line: 11, Column: 9
-Token: =, Type: ASSIGN, Line: 11, Column: 11
-Token: sum_list, Type: IDENTIFIER, Line: 11, Column: 13
-Token: (, Type: LPAREN, Line: 11, Column: 21
-Token: a, Type: IDENTIFIER, Line: 11, Column: 22
-Token: ), Type: RPAREN, Line: 11, Column: 23
-Token: ;, Type: SEMICOLON, Line: 11, Column: 24
-Token: print, Type: IDENTIFIER, Line: 12, Column: 5
-Token: (, Type: LPAREN, Line: 12, Column: 10
-Token: "{}", Type: STRING_LITERAL, Line: 12, Column: 11
-Token: ,, Type: COMMA, Line: 12, Column: 15
-Token: s, Type: IDENTIFIER, Line: 12, Column: 17
-Token: ), Type: RPAREN, Line: 12, Column: 18
-Token: ;, Type: SEMICOLON, Line: 12, Column: 19
-Token: }, Type: RBRACE, Line: 13, Column: 1
+Line  Col  Type             Lexeme
+----  ---  ---------------  ------
+   1    1  KW_FN            fn
+   1    4  IDENTIFIER       sum_list
+   1   12  LPAREN           (
+   1   13  IDENTIFIER       xs
+   1   15  COLON            :
+   1   17  TYPE_LIST        list
+   1   21  LESS             <
+   1   22  TYPE_I32         i32
+   1   25  GREATER          >
+   1   26  RPAREN           )
+   1   28  ARROW            ->
+   1   31  TYPE_I32         i32
+   1   35  LBRACE           {
+   2    5  KW_VAR           var
+   2    9  IDENTIFIER       total
+   2   14  COLON            :
+   2   16  TYPE_I32         i32
+   2   20  ASSIGN           =
+   2   22  INTEGER_LITERAL  0
+   2   23  SEMICOLON        ;
+   3    5  KW_FOR           for
+   3    9  IDENTIFIER       x
+   3   11  KW_IN            in
+   3   14  IDENTIFIER       xs
+   3   17  LBRACE           {
+   4    9  IDENTIFIER       total
+   4   15  ASSIGN           =
+   4   17  IDENTIFIER       total
+   4   23  PLUS             +
+   4   25  IDENTIFIER       x
+   4   26  SEMICOLON        ;
+   5    5  RBRACE           }
+   6    5  IDENTIFIER       total
+   7    1  RBRACE           }
+   9    1  KW_FN            fn
+   9    4  IDENTIFIER       main
+   9    8  LPAREN           (
+   9    9  RPAREN           )
+   9   11  LBRACE           {
+  10    5  KW_LET           let
+  10    9  IDENTIFIER       a
+  10   11  ASSIGN           =
+  10   13  LBRACKET         [
+  10   14  INTEGER_LITERAL  1
+  10   15  COMMA            ,
+  10   17  INTEGER_LITERAL  2
+  10   18  COMMA            ,
+  10   20  INTEGER_LITERAL  3
+  10   21  RBRACKET         ]
+  10   22  SEMICOLON        ;
+  11    5  KW_LET           let
+  11    9  IDENTIFIER       s
+  11   11  ASSIGN           =
+  11   13  IDENTIFIER       sum_list
+  11   21  LPAREN           (
+  11   22  IDENTIFIER       a
+  11   23  RPAREN           )
+  11   24  SEMICOLON        ;
+  12    5  IDENTIFIER       print
+  12   10  LPAREN           (
+  12   11  STRING_LITERAL   "{}"
+  12   15  COMMA            ,
+  12   17  IDENTIFIER       s
+  12   18  RPAREN           )
+  12   19  SEMICOLON        ;
+  13    1  RBRACE           }

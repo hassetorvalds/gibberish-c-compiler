@@ -27,6 +27,25 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(result.stdout, expected)
                 self.assertEqual(result.stderr, "")
 
+    def test_token_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "table.gib"
+            path.write_bytes(b"// no tokens\n")
+            result = run_gibc(path)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "")
+
+            source = 'x\n' + '\n' * 9998 + ' ' * 999 + '"你好\t🙂\r\n\\n\x00\x1b"'
+            path.write_bytes(source.encode("utf-8"))
+            result = run_gibc(path)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, (
+                " Line   Col  Type            Lexeme\n"
+                "-----  ----  --------------  ------\n"
+                "    1     1  IDENTIFIER      x\n"
+                '10000  1000  STRING_LITERAL  "你好\\t🙂\\r\\n\\n\\0\\x1B"\n'
+            ))
+
     def test_arguments(self):
         help_result = run_gibc("--help")
         self.assertEqual(help_result.returncode, 0)
