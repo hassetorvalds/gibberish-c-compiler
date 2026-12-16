@@ -1,6 +1,8 @@
 # CMake and build output
 /build*/
 /cmake-build-*/
+/out/build/
+/out/install/
 /CMakeUserPresets.json
 /compile_commands.json
 /CMakeCache.txt
@@ -22,5 +24,6 @@ tester
 # Local tools
 .cache/
 .idea/
+.vs/
 .vscode/
 __pycache__/
