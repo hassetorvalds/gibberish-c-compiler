@@ -1,5 +1,9 @@
 # GibCC · Gibberish 编译器
 
+<div width="100%" align="center">
+  <img src="public/banner.png" width="100%" alt="GibCC Banner" />
+</div>
+
 [Gibberish](docs/language.md) 是一门静态类型语言，支持共享引用和模式匹配。源文件使用 `.gib` 扩展名。
 
 GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `gibc`，编译目标是可读的三地址码。
@@ -31,12 +35,13 @@ Line  Col  Type             Lexeme
 
 ## 文档
 
-| 文档 | 内容 |
-| --- | --- |
+| 文档                                   | 内容                                           |
+| -------------------------------------- | ---------------------------------------------- |
+| [首版实现范围提案](docs/mvp.md)        | 最小功能、验收程序和回归测试                   |
 | [Gibberish 语言指南](docs/language.md) | 从一个求和程序了解类型、绑定、控制流与模式匹配 |
-| [EBNF 文法](docs/grammar.md) | 词法规则、产生式、解析歧义与语义约束 |
-| [IR 指令集](docs/ir.md) | 值、栈槽、基本块与指令表 |
-| [从 AST 到 IR](docs/lowering.md) | 表达式、循环与模式的翻译规则及完整求和示例 |
-| [GibCC 开发指南](docs/development.md) | 代码结构、测试、实现顺序与待定设计 |
+| [EBNF 文法](docs/grammar.md)           | 词法规则、产生式、解析歧义与语义约束           |
+| [IR 指令集](docs/ir.md)                | 值、栈槽、基本块与指令表                       |
+| [从 AST 到 IR](docs/lowering.md)       | 表达式、循环与模式的翻译规则及完整求和示例     |
+| [GibCC 开发指南](docs/development.md)  | 代码结构、测试、实现顺序与待定设计             |
 
 本项目采用 [Apache License 2.0](LICENSE)。
