@@ -17,19 +17,19 @@ GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `
 ```sh
 cmake -S . -B build
 cmake --build build
-./build/gibc --tokens examples/sum.gib
-./build/gibc --ast examples/sum.gib
+./build/gibc --tokens examples/m1.1.gib
+./build/gibc --ast examples/m1.1.gib
 ```
 
-`--tokens` 是默认模式。表格从左到右展示起始行号、列号、[类型名](include/lexer/token.hpp)和原文。以下是[求和示例](examples/sum.gib)输出的前几行。
+`--tokens` 是默认模式。表格从左到右展示起始行号、列号、[类型名](include/lexer/token.hpp)和原文。以下是[算术示例](examples/m1.1.gib)输出的前几行。
 
 ```text
 Line  Col  Type             Lexeme
 ----  ---  ---------------  ------
-   1    1  KW_FN            fn
-   1    4  IDENTIFIER       sum_list
-   1   12  LPAREN           (
-   1   13  IDENTIFIER       xs
+   3    1  KW_FN            fn
+   3    4  IDENTIFIER       main
+   3    8  LPAREN           (
+   3    9  RPAREN           )
 ```
 
 `--ast` 按源码顺序打印[抽象语法树](docs/development.md#ast-打印)，每层缩进两个空格。`--tokens` 和 `--ast` 互斥。遇到词法或语法错误时，编译器会报告文件名、行列号和原因，并以非零状态退出。

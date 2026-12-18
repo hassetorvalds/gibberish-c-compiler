@@ -1,0 +1,30 @@
+// M5.1：用结构体和方法维护笔记，字段修改对共享引用可见。
+// 预期：标题为「本周计划」，已归档，标签只有一个「学习」。
+struct Note {
+    title: str,
+    body: str,
+    tags: list<str>,
+    archived: bool,
+}
+
+impl Note {
+    fn new(title: str, body: str) -> Note {
+        Note { title, body, tags: [], archived: false }
+    }
+
+    fn add_tag(self, tag: str) {
+        if tag != "" && !self.tags.contains(tag) { self.tags.push(tag); }
+    }
+
+    fn archive(self) { self.archived = true; }
+}
+
+fn main() {
+    let note = Note::new("计划", "学习语法");
+    let alias = note;
+    alias.title = "本周计划";
+    note.add_tag("学习");
+    note.add_tag("学习");
+    note.archive();
+    print("{}：归档 {}，标签数 {}", note.title, note.archived, note.tags.len());
+}

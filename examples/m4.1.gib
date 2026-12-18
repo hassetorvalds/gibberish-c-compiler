@@ -1,0 +1,8 @@
+// M4.1：用记录保存草稿，通过解构和重新绑定编辑内容。
+// 预期：标题为「学习计划」，正文有两行，标签保持「学习」。
+fn main() {
+    var draft = |title: "未命名", body: "阅读语法", tag: "学习"|;
+    let |title: _, body, tag| = draft;
+    draft = |title: "学习计划", body: body + "\n编写示例", tag|;
+    print("# {}\n{}\n标签：{}", draft.title, draft.body, draft.tag);
+}

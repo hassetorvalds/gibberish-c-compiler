@@ -1,0 +1,19 @@
+// M5.3：保存独立的笔记快照，显式复制结构体及其标签列表。
+// 预期：原稿仍为「计划」和一个标签，副本为「修订计划」和两个标签。
+struct Note { title: str, body: str, tags: list<str> }
+
+impl Note {
+    fn copy(self) -> Note {
+        let Note { title, body, tags } = self;
+        Note { title, body, tags: tags.clone() }
+    }
+}
+
+fn main() {
+    let original = Note { title: "计划", body: "学习语法", tags: ["学习"] };
+    let revision = original.copy();
+    revision.title = "修订计划";
+    revision.tags.push("待办");
+    print("{}：{} 个标签", original.title, original.tags.len());
+    print("{}：{} 个标签", revision.title, revision.tags.len());
+}

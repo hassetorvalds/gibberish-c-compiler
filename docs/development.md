@@ -104,7 +104,7 @@ gibc::ast::Program example()
 
 [打印器](../include/ast/printer.hpp)通过 `gibc::ast::print(program, out)` 输出已有的程序树。`out` 可传入 `std::cout` 或 `std::ostringstream`。输出采用前序遍历，每层缩进两个空格。二元表达式先打印左子树，再打印右子树。块中的语句按源码顺序输出，尾表达式单独标为 `Tail`。
 
-`gibc --ast examples/sum.gib` 先调用 [`gibc::parser::parse(tokens)`](../include/parser/parser.hpp) 构建整个程序树，成功后才打印。空程序只输出 `Program`。解析器复制名称、字面量和源码范围，返回的 AST 可以独立于 Token 列表使用。名称绑定、类型检查和入口签名检查留给语义分析。
+`gibc --ast examples/m1.1.gib` 先调用 [`gibc::parser::parse(tokens)`](../include/parser/parser.hpp) 构建整个程序树，成功后才打印。空程序只输出 `Program`。解析器复制名称、字面量和源码范围，返回的 AST 可以独立于 Token 列表使用。名称绑定、类型检查和入口签名检查留给语义分析。
 
 ### 模块分工
 
@@ -135,21 +135,21 @@ gibc::ast::Program example()
 
 ### 构建与运行
 
-按[首页](../README.md#构建与运行)的命令构建并运行[求和示例](../examples/sum.gib)。CLI11 的头文件随源码提供，采用 [BSD-3-Clause](../lib/CLI11/LICENSE) 许可，可离线构建。
+按[首页](../README.md#构建与运行)的命令构建并运行[算术示例](../examples/m1.1.gib)。CLI11 的头文件随源码提供，采用 [BSD-3-Clause](../lib/CLI11/LICENSE) 许可，可离线构建。
 
 使用 Visual Studio 等多配置生成器时，在仓库根目录执行以下命令。
 
 ```sh
 cmake -S . -B build
 cmake --build build --config Debug
-./build/Debug/gibc.exe --tokens examples/sum.gib
-./build/Debug/gibc.exe --ast examples/sum.gib
+./build/Debug/gibc.exe --tokens examples/m1.1.gib
+./build/Debug/gibc.exe --ast examples/m1.1.gib
 ```
 
 ## 实现顺序
 
 1. 已按[词法规则](grammar.md#词法)实现 Token 和扫描器。Gibberish 只支持 `//` 行注释，`/*` 和 `*/` 中的符号分别按运算符扫描。
-2. 已用递归下降解析器构建 AST，支持 [P0](mvp.md) 和[求和示例](../examples/sum.gib)。
+2. 已用递归下降解析器构建 AST，支持 [P0](mvp.md) 和[里程碑示例](../examples/)。
 3. 按[语言指南](language.md)进行名称绑定、类型检查和可变性检查。检查声明和迭代循环的模式是否一定匹配，`match` 不做穷尽性检查。
 4. 按[翻译规则](lowering.md)生成[三地址码](ir.md)，用[求和示例](lowering.md#完整示例)检查槽位、跳转目标和调用参数。
 5. 在 IR 上实现解释执行或后端代码生成。

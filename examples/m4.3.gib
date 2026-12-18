@@ -1,0 +1,23 @@
+// M4.3：解析标签、去重，并建立标签到笔记编号的索引。
+// 预期：「学习」对应 [1, 2]，「编程」对应 [1]。
+fn parse_tags(text: str) -> list<str> {
+    let tags: list<str> = [];
+    for tag in text.split(",") {
+        if tag == "" || tags.contains(tag) { continue; }
+        tags.push(tag);
+    }
+    tags
+}
+
+fn main() {
+    let index: dict<str, list<i32>> = {:};
+    let entries = [(1, "学习,编程,学习"), (2, "学习,,")];
+    for (id, text) in entries {
+        for tag in parse_tags(text) {
+            if !index.contains(tag) { index[tag] = []; }
+            index[tag].push(id);
+        }
+    }
+    for id in index["学习"] { print("学习：{}", id); }
+    for id in index["编程"] { print("编程：{}", id); }
+}

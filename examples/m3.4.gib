@@ -1,0 +1,23 @@
+// M3.4：按标题或正文搜索，返回匹配的笔记编号。
+// 预期：找到编号 1、3；空关键词匹配全部笔记。
+fn search(notes: list<(str, str)>, keyword: str) -> list<i32> {
+    let found: list<i32> = [];
+    for i in 0..notes.len() {
+        let (title, body) = notes[i];
+        if keyword == "" || title.contains(keyword) || body.contains(keyword) {
+            found.push(i + 1);
+        }
+    }
+    found
+}
+
+fn main() {
+    let notes = [
+        ("Gibberish 学习", "先实现变量和函数"),
+        ("购物清单", "牛奶、面包"),
+        ("开发计划", "给 Gibberish 添加运行时"),
+    ];
+    for id in search(notes, "Gibberish") {
+        print("找到笔记 {}", id);
+    }
+}

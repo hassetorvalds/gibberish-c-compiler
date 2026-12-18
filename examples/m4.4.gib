@@ -1,0 +1,14 @@
+// M4.4：分页浏览，使用带步长的区间和条件表达式。
+// 预期：三页分别显示 [1, 2]、[3, 4]、[5]。
+fn main() {
+    let ids = 1..=5;
+    let page_size = 2;
+    for start in 0..ids.len():page_size {
+        let end = {
+            let next = start + page_size;
+            if next < ids.len() { next } else { ids.len() }
+        };
+        print("第 {} 页", start / page_size + 1);
+        for i in start..end { print("笔记 {}", ids[i]); }
+    }
+}

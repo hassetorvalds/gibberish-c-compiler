@@ -1,0 +1,19 @@
+// M5.4：汇总笔记数量、字符数和平均长度，返回记录。
+// 预期：2 篇活动、1 篇归档，共 9 个正文字符，平均长度为 3。
+fn summarize(notes: list<(str, bool)>) -> |active: i32, archived: i32, characters: i64| {
+    var active = 0;
+    var archived = 0;
+    var characters: i64 = 0;
+    for (body, hidden) in notes {
+        if hidden { archived += 1; } else { active += 1; }
+        characters += body.len() as i64;
+    }
+    |active, archived, characters|
+}
+
+fn main() {
+    let notes = [("写代码", false), ("买牛奶", false), ("旧计划", true)];
+    let |active, archived, characters| = summarize(notes);
+    let average = if notes.len() == 0 { 0.0 } else { characters as f64 / notes.len() as f64 };
+    print("活动 {}，归档 {}，字符 {}，平均长度 {}", active, archived, characters, average);
+}

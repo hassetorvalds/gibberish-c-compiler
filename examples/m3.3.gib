@@ -1,0 +1,19 @@
+// M3.3：笔记摘要，按字符截断并折叠换行。
+// 预期：输出「学习 Gib…」，原文不变。
+fn preview(text: str, var limit: i32) -> str {
+    if limit < 0 { limit = 0; }
+    var result = "";
+    var i = 0;
+    while i < text.len() && i < limit {
+        let c = text[i];
+        result += if c == '\n' || c == '\t' { " " } else { c.to_str() };
+        i += 1;
+    }
+    if i < text.len() { result += "…"; }
+    result
+}
+
+fn main() {
+    let body = "学习\nGibberish，记录每天的进展。";
+    print("{}", preview(body, 6));
+}

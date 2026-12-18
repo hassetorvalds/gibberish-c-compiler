@@ -1,0 +1,37 @@
+// M5.2：把文本命令解析为枚举，再用模式匹配执行。
+// 预期：搜索「语法」、列出笔记、报告一次无效命令后退出。
+enum Command {
+    Find |keyword: str|,
+    List(),
+    Quit(),
+    Invalid(str,),
+}
+
+fn parse(line: str) -> Command {
+    let parts = line.split("|");
+    match parts[0] {
+        "find" if parts.len() == 2 => Command::Find |keyword: parts[1]|,
+        "list" if parts.len() == 1 => Command::List(),
+        "quit" if parts.len() == 1 => Command::Quit(),
+        _ => Command::Invalid(line,),
+    }
+}
+
+fn main() {
+    let lines = ["find|语法", "list", "unknown", "quit", "find|不会执行"];
+    var cursor = 0;
+    loop {
+        if cursor == lines.len() { break; }
+        let command = parse(lines[cursor]);
+        cursor += 1;
+        match command {
+            Command::Find |keyword| => print("搜索：{}", keyword),
+            Command::List() => print("列出笔记"),
+            Command::Quit() => { break; },
+            Command::Invalid(line,) => {
+                error("无效命令：{}", line);
+                continue;
+            },
+        }
+    }
+}
