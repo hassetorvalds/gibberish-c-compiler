@@ -20,11 +20,14 @@ namespace gibc::parser
     class TokenStream
     {
     public:
-      explicit TokenStream(const std::vector<lexer::Token> &tokens);
+      explicit TokenStream(const std::vector<lexer::Token> &tokens) : tokens(tokens)
+      {
+      }
 
+      // 调用方保证前瞻位置仍在序列内。
       const lexer::Token &peek(std::size_t ahead = 0) const;
       bool atEnd() const;
-      bool check(lexer::TokenType type) const;
+      bool check(lexer::TokenType type, std::size_t ahead = 0) const;
       const lexer::Token &advance();
       bool match(lexer::TokenType type);
       const lexer::Token &expect(lexer::TokenType type);

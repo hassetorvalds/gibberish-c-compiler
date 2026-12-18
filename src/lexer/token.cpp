@@ -19,7 +19,6 @@ namespace gibc::lexer
     };
 
     constexpr TokenInfo tokens[] = {
-      {T::EndOfFile, "END_OF_FILE"},
       {T::Identifier, "IDENTIFIER"},
       {T::IntegerLiteral, "INTEGER_LITERAL"},
       {T::FloatLiteral, "FLOAT_LITERAL"},

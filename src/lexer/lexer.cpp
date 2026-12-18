@@ -8,22 +8,22 @@ namespace gibc::lexer
   {
   }
 
-  Token Lexer::nextToken()
+  std::optional<Token> Lexer::nextToken()
   {
     skipTrivia();
+    if (cursor.atEnd())
+      return std::nullopt;
     const auto start = cursor.position();
     const auto type = scanToken();
     afterDot = type == TokenType::Dot;
-    return {type, std::string(cursor.since(start)), {start, cursor.position()}};
+    return Token{type, std::string(cursor.since(start)), {start, cursor.position()}};
   }
 
   std::vector<Token> Lexer::tokenize()
   {
     std::vector<Token> tokens;
-    do
-    {
-      tokens.push_back(nextToken());
-    } while (tokens.back().type != TokenType::EndOfFile);
+    while (auto token = nextToken())
+      tokens.push_back(std::move(*token));
     return tokens;
   }
 
@@ -46,9 +46,6 @@ namespace gibc::lexer
 
   TokenType Lexer::scanToken()
   {
-    if (cursor.atEnd())
-      return TokenType::EndOfFile;
-
     const char c = cursor.peek();
     if (isIdentifierStart(c))
       return scanIdentifier();

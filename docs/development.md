@@ -8,11 +8,11 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 [命令行入口](../src/main.cpp)通过 [CLI11 2.7.2](../lib/CLI11/README.md) 读取一个源文件路径。默认模式 `--tokens` 只做词法分析，`--ast` 继续解析并打印语法树，两个选项互斥。示例使用 `.gib` 扩展名，命令行不限制文件后缀。运行 `gibc --help` 可查看参数。
 
-词法器按 UTF-8 读取源码，行列号从 1 开始。列按 Unicode 标量值计数，制表符占一列，CR、LF 和 CRLF 各算一次换行。Token 保留源码原文，包括引号、转义和数字分隔符。命令行省略序列末尾的 EOF，扫描成功后一次性输出结果。出现词法错误时，程序将文件名、错误原因和位置写入标准错误流，并以非零状态退出。
+词法器按 UTF-8 读取源码，行列号从 1 开始。列按 Unicode 标量值计数，制表符占一列，CR、LF 和 CRLF 各算一次换行。Token 保留源码原文，包括引号、转义和数字分隔符。扫描成功后，命令行一次性输出全部 Token。出现词法错误时，程序将文件名、错误原因和位置写入标准错误流，并以非零状态退出。
 
 [Token 打印器](../include/lexer/printer.hpp)通过 `gibc::lexer::print(tokens, out)` 输出表格，按源码位置和类型名自动调整列宽。`Lexeme` 列完整显示原文，将实际换行、制表符等控制字符显示为转义序列，使每个 Token 各占一行。空文件或仅有空白和注释时不输出表头。
 
-`gibc::lexer::Lexer::nextToken()` 每次返回一个 `gibc::lexer::Token`，直到 `TokenType::EndOfFile`。解析器可以直接匹配 `token.type`，例如 `TokenType::KwLet`、`TokenType::TypeI32` 或 `TokenType::PlusAssign`。`token.lexeme` 持有原文，词法器销毁后仍可读取。
+`gibc::lexer::Lexer::nextToken()` 返回 `std::optional<gibc::lexer::Token>`，输入耗尽时返回 `std::nullopt`。可以用 `while (auto token = lexer.nextToken())` 逐个读取，在循环内通过 `token->type` 匹配类型，例如 `TokenType::KwLet`、`TokenType::TypeI32` 或 `TokenType::PlusAssign`。`token->lexeme` 持有原文，词法器销毁后仍可读取。
 
 [token.hpp](../include/lexer/token.hpp) 显式列出 `TokenType`。新增类型时，在 `Count` 之前添加枚举项，并在 [token.cpp](../src/lexer/token.cpp) 中登记类型、显示名和可选的固定拼写。例如 `{T::KwLet, "KW_LET", "let"}` 表示源码中的 `let` 对应 `TokenType::KwLet`，命令行和诊断显示 `KW_LET`。登记顺序不影响查找。编译期会检查类型是否遗漏、重复，以及固定拼写是否冲突。
 
@@ -33,9 +33,9 @@ gibc::ast::Program parseExample()
 }
 ```
 
-`Lexer::tokenize()` 从当前位置扫描到结束，结果包含唯一的末尾 EOF。[`gibc::parser::parse(tokens)`](../include/parser/parser.hpp) 在调用期间借用这份列表。返回的 AST 独立于 Token 和源码。手工构造 Token 列表时，若 EOF 缺失、重复或不在末尾，解析入口会抛出 `std::invalid_argument`。
+`Lexer::tokenize()` 从当前位置扫描到结束，只返回实际 Token，不追加结束标记。空文件或仅有空白、注释的文件得到空列表。[`gibc::parser::parse(tokens)`](../include/parser/parser.hpp) 在调用期间借用这份列表，以序列长度判断输入是否耗尽；空列表解析为空程序。返回的 AST 独立于 Token 和源码。
 
-[Diagnostic](../include/utils/diagnostic.hpp) 通过 `stage`、`location` 和 `what()` 分别提供编译阶段、源码位置和错误原因。命令行捕获首个诊断，用 [formatDiagnostic(error, path)](../src/utils/diagnostic.cpp) 生成完整消息，例如 `demo.gib: Parser error: expected SEMICOLON, got END_OF_FILE at 1:10`。
+[Diagnostic](../include/utils/diagnostic.hpp) 通过 `stage`、`location` 和 `what()` 分别提供编译阶段、源码位置和错误原因。命令行捕获首个诊断，用 [formatDiagnostic(error, path)](../src/utils/diagnostic.cpp) 生成完整消息，例如 `demo.gib: Parser error: expected SEMICOLON, got end of input at 1:10`。输入耗尽时，诊断位置取最后一个 Token 的末尾，不包含后面的空白和注释；空列表使用偏移 0、行列 1:1。程序的源码范围从首个 Token 开始，到最后一个 Token 结束，空程序的范围为空。
 
 ### 语法分析
 

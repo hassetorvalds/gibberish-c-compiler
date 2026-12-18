@@ -3,6 +3,7 @@
 #include "lexer/cursor.hpp"
 #include "lexer/token.hpp"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -13,10 +14,10 @@ namespace gibc::lexer
   public:
     explicit Lexer(std::string text);
 
-    // 到达末尾后重复返回同一位置的 EOF。
-    Token nextToken();
+    // 跳过空白和注释后读取一个 Token，输入耗尽时返回空值。
+    std::optional<Token> nextToken();
 
-    // 从当前位置扫描，结果包含唯一的末尾 EOF。
+    // 从当前位置扫描到结束，只返回实际读到的 Token。
     std::vector<Token> tokenize();
 
   private:

@@ -72,10 +72,12 @@ namespace gibc::parser
 
   TypePtr Parser::type()
   {
+    if (stream.atEnd())
+      stream.expected("type");
     const auto start = stream.position();
     if (stream.check(T::Identifier))
       return std::make_unique<NamedType>(name());
-    if (stream.check(T::LeftParen) && stream.peek(1).type == T::RightParen)
+    if (stream.check(T::LeftParen) && stream.check(T::RightParen, 1))
     {
       stream.advance();
       stream.advance();

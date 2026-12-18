@@ -116,7 +116,7 @@ namespace gibc::parser
       return;
     }
     const auto start = expr.node->range.begin;
-    if (const auto op = assignmentOp(stream.peek().type))
+    if (const auto op = stream.atEnd() ? std::nullopt : assignmentOp(stream.peek().type))
     {
       stream.advance();
       auto value = expression();

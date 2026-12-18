@@ -10,8 +10,7 @@ namespace gibc::lexer
 {
   enum class TokenType
   {
-    // 无固定拼写的 Token 和 EOF
-    EndOfFile,
+    // 无固定拼写的 Token
     Identifier,
     IntegerLiteral,
     FloatLiteral,

@@ -1,17 +1,20 @@
 # 整理词法分析模块
 
-词法分析和 Token 打印统一使用 `gibc::lexer`。逐个读取与批量扫描均保留 Token 原文、源码范围和末尾 EOF。
+词法分析和 Token 打印统一使用 `gibc::lexer`。逐个读取与批量扫描均保留实际 Token 的原文和源码范围。输入结束由 `nextToken()` 的空可选值或批量结果的序列长度表示。
 
 `Lexer` 持有一个 `Cursor`，所有扫描规则都是 `Lexer` 的成员函数。游标持有源码并负责 UTF-8、换行、位置更新与切片。单点号后的数字按元组位置扫描，忽略中间的空白和行注释。
 
-Token 信息表分别记录枚举值、显示名和固定拼写。编译时检查漏项、重复类型和重复拼写。`TokenType::Count` 仅标记枚举上界，扫描器仍返回原有的 75 种 Token。固定拼写按首字节分组。标识符整词匹配，符号从候选项中选取最长前缀，长度由拼写决定。
+Token 信息表分别记录枚举值、显示名和固定拼写。编译时检查漏项、重复类型和重复拼写。`TokenType::Count` 仅标记枚举上界。固定拼写按首字节分组。标识符整词匹配，符号从候选项中选取最长前缀，长度由拼写决定。
 
 ## 迁移
 
 - 将 `gibc` 下的 `Lexer`、`Token`、`TokenType`、`tokenTypeName` 和 `fixedTokenType` 改用 `gibc::lexer` 限定。
 - `TokenType` 枚举项使用大驼峰命名，例如 `KW_LET` 改为 `KwLet`，`LPAREN` 改为 `LeftParen`。解析器、测试和开发指南示例已同步更新。命令行用法、Token 表格及诊断中的类型名保持不变。
+- EOF Token 的移除、逐个读取接口变化及验收记录见[语法分析条目](20261218-Churk_Ben-parser.md)。
 
 ## 验收
+
+以下为此前词法分析整理时的验收记录，当时仍包含 EOF Token 和测试套件。
 
 - MinGW 下执行 `cmake --build build --parallel 6` 和 `ctest --test-dir build --output-on-failure`，5 组测试全部通过。
 - MSVC 开发环境下执行 `cmake --build out/build/x64-debug --parallel 6` 和 `ctest --test-dir out/build/x64-debug --output-on-failure`，5 组测试全部通过。

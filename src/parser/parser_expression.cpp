@@ -63,15 +63,16 @@ namespace gibc::parser
   {
     const auto start = stream.position();
     auto left = unary(context);
-    while (const auto op = binaryOp(stream.peek().type))
+    while (!stream.atEnd())
     {
-      if (op->precedence <= parent)
+      const auto op = binaryOp(stream.peek().type);
+      if (!op || op->precedence <= parent)
         break;
       stream.advance();
       // 右侧只吸收更高优先级的运算，同级运算留给本层从左向右处理。
       auto right = binary(context, op->precedence).node;
       left = {std::make_unique<BinaryExpr>(std::move(left.node), op->op, std::move(right), stream.rangeFrom(start))};
-      if (op->precedence == Precedence::Comparison)
+      if (op->precedence == Precedence::Comparison && !stream.atEnd())
       {
         const auto next = binaryOp(stream.peek().type);
         if (next && next->precedence == Precedence::Comparison)
@@ -134,6 +135,8 @@ namespace gibc::parser
 
   Parser::ParsedExpr Parser::primary(ExprContext context)
   {
+    if (stream.atEnd())
+      stream.expected("expression");
     switch (stream.peek().type)
     {
     case T::LeftBrace:

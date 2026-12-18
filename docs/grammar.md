@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [语言指南](language.md) · [待定设计](development.md#待定设计)
 
-本文用 EBNF 描述 Gibberish 的文法，起始符号为 `Program`。引号包围终结符，`(...)` 分组，`|` 表示选择，`?`、`*`、`+` 分别表示可选、零次或多次、一次或多次。`(* ... *)` 是文法注释。
+本文用 EBNF 描述 Gibberish 的文法，起始符号为 `Program`。解析成功时须消费完整个 Token 序列。引号包围终结符，`(...)` 分组，`|` 表示选择，`?`、`*`、`+` 分别表示可选、零次或多次、一次或多次。`(* ... *)` 是文法注释。
 
 ## 词法
 
@@ -78,7 +78,7 @@ LineComment ::= "//" AnyCharExceptNewline*
 `const` 沿用词法中的保留字规则。当前版本不接受顶层或局部 `const` 声明。
 
 ```ebnf
-Program     ::= Item* EOF
+Program     ::= Item*
 Item        ::= StructItem
               | EnumItem
               | ImplItem

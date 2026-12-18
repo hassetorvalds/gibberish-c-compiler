@@ -2,7 +2,6 @@
 
 #include "utils/diagnostic.hpp"
 
-#include <stdexcept>
 #include <string>
 
 namespace gibc::parser
@@ -36,7 +35,7 @@ namespace gibc::parser
     result.range.begin = stream.position();
     while (!stream.atEnd())
       result.items.push_back(item());
-    result.range.end = stream.peek().range.end;
+    result.range.end = stream.position();
     return result;
   }
 
@@ -69,43 +68,28 @@ namespace gibc::parser
     return {stream, close};
   }
 
-  Parser::TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
-  {
-    std::size_t eofCount = 0;
-    for (const auto &token : tokens)
-    {
-      if (token.type == TokenType::EndOfFile)
-        ++eofCount;
-    }
-    if (tokens.empty() || tokens.back().type != TokenType::EndOfFile || eofCount != 1)
-      throw std::invalid_argument("TokenStream requires exactly one EOF at the end");
-  }
-
   const Token &Parser::TokenStream::peek(std::size_t ahead) const
   {
     if (split && ahead == 0)
       return assignment;
-    if (ahead >= tokens.size() - index)
-      return tokens.back();
     return tokens[index + ahead];
   }
 
   bool Parser::TokenStream::atEnd() const
   {
-    return check(TokenType::EndOfFile);
+    return index == tokens.size();
   }
 
-  bool Parser::TokenStream::check(TokenType type) const
+  bool Parser::TokenStream::check(TokenType type, std::size_t ahead) const
   {
-    return peek().type == type;
+    return ahead < tokens.size() - index && peek(ahead).type == type;
   }
 
   const Token &Parser::TokenStream::advance()
   {
     const Token &current = peek();
     split = false;
-    if (current.type != TokenType::EndOfFile)
-      ++index;
+    ++index;
     return current;
   }
 
@@ -126,7 +110,8 @@ namespace gibc::parser
 
   void Parser::TokenStream::expected(std::string_view what) const
   {
-    fail("expected " + std::string(what) + ", got " + std::string(tokenTypeName(peek().type)));
+    const auto actual = atEnd() ? "end of input" : tokenTypeName(peek().type);
+    fail("expected " + std::string(what) + ", got " + std::string(actual));
   }
 
   void Parser::TokenStream::fail(std::string_view message) const
@@ -154,6 +139,8 @@ namespace gibc::parser
 
   SourceLocation Parser::TokenStream::position() const
   {
+    if (atEnd())
+      return tokens.empty() ? SourceLocation{} : tokens.back().range.end;
     return peek().range.begin;
   }
 
