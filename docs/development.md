@@ -130,8 +130,8 @@ gibc::ast::Program example()
 | [parser](../src/parser/) | `token_stream.hpp/.cpp` | Token 前瞻、匹配与消费 |
 | [lexer](../src/lexer/) | [token.hpp](../include/lexer/token.hpp)、`token.cpp` | 定义 Token，提供类型名称和固定拼写查找 |
 | [lexer](../src/lexer/) | [lexer.hpp](../include/lexer/lexer.hpp)、`lexer.cpp` | 跳过空白和行注释，识别名称与符号，分派扫描规则并构造 Token |
-| [lexer](../src/lexer/) | `cursor.hpp/.cpp` | 按字节前瞻，校验 UTF-8，统一更新字节偏移与行列号 |
-| [lexer](../src/lexer/) | `scanner.hpp`、`number.cpp`、`literal.cpp` | 共享字符分类，扫描数字与元组位置，检查字符、字符串和转义 |
+| [lexer](../src/lexer/) | [cursor.hpp](../include/lexer/cursor.hpp)、`cursor.cpp` | 持有源码，按字节前瞻，按 Unicode 标量前进，提供源码切片 |
+| [lexer](../src/lexer/) | `number.cpp`、`literal.cpp` | 扫描数字与元组位置，检查字符、字符串和转义 |
 | [lexer](../src/lexer/) | `printer.hpp/.cpp` | 排版 Token 表格，转义原文中的控制字符 |
 | [parser](../src/parser/) | `parser.hpp`、`parser_impl.hpp`、`parser.cpp` | 提供解析入口，解析顶层项和类型 |
 | [parser](../src/parser/) | `statement.cpp`、`expression.cpp`、`literal.cpp`、`pattern.cpp` | 解析块、语句、表达式和模式，解码字面量 |

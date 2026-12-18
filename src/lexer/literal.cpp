@@ -1,10 +1,10 @@
-#include "scanner.hpp"
+#include "lexer/lexer.hpp"
 
 #include "utils/escape.hpp"
 
 namespace gibc::lexer
 {
-  TokenType scanQuotedLiteral(Cursor &cursor)
+  TokenType Lexer::scanQuotedLiteral()
   {
     const auto start = cursor.position();
     const char quote = cursor.peek();
@@ -20,7 +20,7 @@ namespace gibc::lexer
         const auto escape = decodeEscape(cursor.remaining());
         if (escape.error)
           cursor.fail(escape.error);
-        cursor.advanceAscii(escape.width);
+        cursor.advance(escape.width);
       }
       else
       {

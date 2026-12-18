@@ -1,89 +1,20 @@
 #include "lexer/lexer.hpp"
 
-#include "scanner.hpp"
-
 #include <utility>
 
 namespace gibc::lexer
 {
-  namespace
-  {
-    void skipTrivia(Cursor &cursor)
-    {
-      while (!cursor.atEnd())
-      {
-        const char c = cursor.peek();
-        if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
-        {
-          cursor.advance();
-          continue;
-        }
-        if (c != '/' || cursor.peek(1) != '/')
-          return;
-        while (!cursor.atEnd() && cursor.peek() != '\r' && cursor.peek() != '\n')
-          cursor.advance();
-      }
-    }
-
-    TokenType scanIdentifier(Cursor &cursor)
-    {
-      const auto text = cursor.remaining();
-      std::size_t length = 1;
-      while (isIdentifierStart(cursor.peek(length)) || isDigit(cursor.peek(length)))
-        ++length;
-      cursor.advanceAscii(length);
-      return fixedTokenType(text.substr(0, length)).value_or(TokenType::IDENTIFIER);
-    }
-
-    TokenType scanSymbol(Cursor &cursor)
-    {
-      // 最长的符号是 ..=。按最长匹配规则，>>= 拆成 > 和 >=。
-      auto prefix = cursor.remaining().substr(0, 3);
-      while (!prefix.empty())
-      {
-        if (const auto type = fixedTokenType(prefix))
-        {
-          cursor.advanceAscii(prefix.size());
-          return *type;
-        }
-        prefix.remove_suffix(1);
-      }
-
-      if (cursor.peek() == '&')
-        cursor.fail("unsupported operator &");
-      if (cursor.peek() == '\0')
-        cursor.fail("unexpected NUL character");
-      const auto scalar = cursor.remaining().substr(0, cursor.utf8Width());
-      cursor.fail("illegal character '" + std::string(scalar) + "'");
-    }
-
-    TokenType scanToken(Cursor &cursor, TokenType previous)
-    {
-      if (cursor.atEnd())
-        return TokenType::END_OF_FILE;
-      const char c = cursor.peek();
-      if (isIdentifierStart(c))
-        return scanIdentifier(cursor);
-      if (isDigit(c))
-        return previous == TokenType::DOT ? scanTupleIndex(cursor) : scanNumber(cursor);
-      if (c == '\'' || c == '"')
-        return scanQuotedLiteral(cursor);
-      return scanSymbol(cursor);
-    }
-  }
-
-  Lexer::Lexer(std::string text) : source(std::move(text))
+  Lexer::Lexer(std::string text) : cursor(std::move(text))
   {
   }
 
   Token Lexer::nextToken()
   {
-    Cursor cursor(source, position);
-    skipTrivia(cursor);
-    const auto start = position;
-    const auto type = scanToken(cursor, previousType);
-    previousType = type;
-    return {type, source.substr(start.offset, position.offset - start.offset), {start, position}};
+    skipTrivia();
+    const auto start = cursor.position();
+    const auto type = scanToken();
+    afterDot = type == TokenType::DOT;
+    return {type, std::string(cursor.since(start)), {start, cursor.position()}};
   }
 
   std::vector<Token> Lexer::tokenize()
@@ -94,5 +25,75 @@ namespace gibc::lexer
       tokens.push_back(nextToken());
     } while (tokens.back().type != TokenType::END_OF_FILE);
     return tokens;
+  }
+
+  void Lexer::skipTrivia()
+  {
+    while (!cursor.atEnd())
+    {
+      const char c = cursor.peek();
+      if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+        cursor.advance();
+      else if (c == '/' && cursor.peek(1) == '/')
+      {
+        while (!cursor.atEnd() && cursor.peek() != '\r' && cursor.peek() != '\n')
+          cursor.advance();
+      }
+      else
+        return;
+    }
+  }
+
+  TokenType Lexer::scanToken()
+  {
+    if (cursor.atEnd())
+      return TokenType::END_OF_FILE;
+
+    const char c = cursor.peek();
+    if (isIdentifierStart(c))
+      return scanIdentifier();
+    if (isDigit(c))
+      return afterDot ? scanTupleIndex() : scanNumber();
+    if (c == '\'' || c == '"')
+      return scanQuotedLiteral();
+    return scanSymbol();
+  }
+
+  bool Lexer::isDigit(char c)
+  {
+    return c >= '0' && c <= '9';
+  }
+
+  bool Lexer::isIdentifierStart(char c)
+  {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
+  }
+
+  TokenType Lexer::scanIdentifier()
+  {
+    const auto start = cursor.position();
+    while (isIdentifierStart(cursor.peek()) || isDigit(cursor.peek()))
+      cursor.advance();
+    return fixedTokenType(cursor.since(start)).value_or(TokenType::IDENTIFIER);
+  }
+
+  TokenType Lexer::scanSymbol()
+  {
+    auto prefix = cursor.remaining().substr(0, 3);
+    while (!prefix.empty())
+    {
+      if (const auto type = fixedTokenType(prefix))
+      {
+        cursor.advance(prefix.size());
+        return *type;
+      }
+      prefix.remove_suffix(1);
+    }
+
+    if (cursor.peek() == '&')
+      cursor.fail("unsupported operator &");
+    if (cursor.peek() == '\0')
+      cursor.fail("unexpected NUL character");
+    cursor.fail("illegal character '" + std::string(cursor.current()) + "'");
   }
 }
