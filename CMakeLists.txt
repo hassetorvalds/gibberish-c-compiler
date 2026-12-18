@@ -21,6 +21,8 @@ add_library(gibc_core STATIC
     src/utils/escape.cpp
     src/parser/token_stream.cpp
     src/parser/parser.cpp
+    src/parser/item.cpp
+    src/parser/type.cpp
     src/parser/statement.cpp
     src/parser/expression.cpp
     src/parser/literal.cpp

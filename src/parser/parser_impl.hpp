@@ -7,6 +7,27 @@ namespace gibc::parser
 {
   using T = lexer::TokenType;
 
+  // next() 消费分隔符和结束符，元素由对应的语法规则读取。
+  class CommaList
+  {
+  public:
+    CommaList(TokenStream &stream, T close) : stream(stream), close(close)
+    {
+    }
+
+    bool next();
+    bool trailingComma() const
+    {
+      return trailing;
+    }
+
+  private:
+    TokenStream &stream;
+    T close;
+    bool first = true;
+    bool trailing = false;
+  };
+
   class Parser
   {
   public:
@@ -23,48 +44,31 @@ namespace gibc::parser
     ast::Name name();
     ast::QualifiedPath path(ast::Name owner);
 
-    // 读取到并消费结束符，返回非空列表是否以逗号结尾。
-    template <class Read> bool commaList(T close, Read read)
-    {
-      while (!stream.check(close))
-      {
-        read();
-        if (!stream.match(T::Comma))
-        {
-          stream.expect(close);
-          return false;
-        }
-        if (stream.match(close))
-          return true;
-      }
-      stream.advance();
-      return false;
-    }
+    CommaList fields(T close);
 
-    // 结构体用 {} 表示空字段，记录用 |:|。
-    template <class Read> void fields(T close, Read read)
+    enum class FunctionScope
     {
-      if (close == T::Pipe)
-      {
-        if (stream.match(T::Colon))
-        {
-          stream.expect(close);
-          return;
-        }
-        if (stream.check(close))
-          stream.expected("field or ':'");
-      }
-      commaList(close, read);
-    }
-
+      TopLevel,
+      Impl
+    };
     ast::ItemPtr item();
-    ast::FnItem function(bool inImpl);
+    ast::ItemPtr structItem();
+    ast::ItemPtr enumItem();
+    ast::ItemPtr implItem();
+    ast::FnItem function(FunctionScope scope);
+
     ast::TypePtr type();
+    ast::TypePtr containerType();
     std::unique_ptr<ast::VariantPayloadType> payloadType();
     std::vector<ast::Field> typeFields(T close);
 
+    enum class PatternContext
+    {
+      Standalone,
+      Variant
+    };
     ast::PatternPtr pattern();
-    std::unique_ptr<ast::VariantPayloadPattern> payloadPattern(bool variant);
+    std::unique_ptr<ast::VariantPayloadPattern> payloadPattern(PatternContext context);
     std::vector<ast::FieldPattern> patternFields(T close);
 
     ast::Block block();

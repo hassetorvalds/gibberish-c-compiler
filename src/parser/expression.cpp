@@ -119,11 +119,10 @@ namespace gibc::parser
       if (stream.match(T::LeftParen))
       {
         auto call = std::make_unique<CallExpr>(std::move(expr));
-        call->trailingComma = commaList(T::RightParen,
-                                        [&]
-                                        {
-                                          call->arguments.push_back(expression());
-                                        });
+        CommaList arguments(stream, T::RightParen);
+        while (arguments.next())
+          call->arguments.push_back(expression());
+        call->trailingComma = arguments.trailingComma();
         expr = std::move(call);
       }
       else if (stream.match(T::Dot))
@@ -158,11 +157,9 @@ namespace gibc::parser
     }
     auto tuple = std::make_unique<TupleExpr>();
     tuple->elements.push_back(std::move(first));
-    commaList(T::RightParen,
-              [&]
-              {
-                tuple->elements.push_back(expression());
-              });
+    CommaList elements(stream, T::RightParen);
+    while (elements.next())
+      tuple->elements.push_back(expression());
     tuple->range = stream.rangeFrom(start);
     return tuple;
   }
@@ -170,15 +167,14 @@ namespace gibc::parser
   std::vector<FieldInit> Parser::initializers(T close)
   {
     std::vector<FieldInit> result;
-    fields(close,
-           [&]
-           {
-             const auto start = stream.position();
-             auto field = name();
-             auto value =
-               stream.match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
-             result.push_back({std::move(field), std::move(value), stream.rangeFrom(start)});
-           });
+    auto list = fields(close);
+    while (list.next())
+    {
+      const auto start = stream.position();
+      auto field = name();
+      auto value = stream.match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
+      result.push_back({std::move(field), std::move(value), stream.rangeFrom(start)});
+    }
     return result;
   }
 
@@ -209,11 +205,9 @@ namespace gibc::parser
     if (stream.match(T::LeftBracket))
     {
       auto list = std::make_unique<ListExpr>();
-      commaList(T::RightBracket,
-                [&]
-                {
-                  list->elements.push_back(expression());
-                });
+      CommaList elements(stream, T::RightBracket);
+      while (elements.next())
+        list->elements.push_back(expression());
       list->range = stream.rangeFrom(start);
       return list;
     }
@@ -260,17 +254,17 @@ namespace gibc::parser
     const auto start = stream.expect(T::KwMatch).range.begin;
     auto result = std::make_unique<MatchExpr>(expression(Context::Header));
     stream.expect(T::LeftBrace);
-    commaList(T::RightBrace,
-              [&]
-              {
-                const auto begin = stream.position();
-                auto binding = pattern();
-                ExprPtr guard;
-                if (stream.match(T::KwIf))
-                  guard = expression();
-                stream.expect(T::FatArrow);
-                result->arms.push_back({std::move(binding), std::move(guard), expression(), stream.rangeFrom(begin)});
-              });
+    CommaList arms(stream, T::RightBrace);
+    while (arms.next())
+    {
+      const auto begin = stream.position();
+      auto binding = pattern();
+      ExprPtr guard;
+      if (stream.match(T::KwIf))
+        guard = expression();
+      stream.expect(T::FatArrow);
+      result->arms.push_back({std::move(binding), std::move(guard), expression(), stream.rangeFrom(begin)});
+    }
     result->range = stream.rangeFrom(start);
     return result;
   }

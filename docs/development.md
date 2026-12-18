@@ -138,7 +138,8 @@ gibc::ast::Program example()
 | [lexer](../src/lexer/) | [cursor.hpp](../include/lexer/cursor.hpp)、`cursor.cpp` | 持有源码，按字节前瞻，按 Unicode 标量前进，提供源码切片 |
 | [lexer](../src/lexer/) | `number.cpp`、`literal.cpp` | 扫描数字与元组位置，检查字符、字符串和转义 |
 | [lexer](../src/lexer/) | `printer.hpp/.cpp` | 排版 Token 表格，转义原文中的控制字符 |
-| [parser](../src/parser/) | `parser.hpp`、`parser_impl.hpp`、`parser.cpp` | 提供解析入口，解析顶层项和类型 |
+| [parser](../src/parser/) | `parser.hpp`、`parser_impl.hpp`、`parser.cpp` | 提供解析入口，读取名称、路径和逗号分隔的列表 |
+| [parser](../src/parser/) | `item.cpp`、`type.cpp` | 解析顶层项、方法、类型和变体载荷 |
 | [parser](../src/parser/) | `statement.cpp`、`expression.cpp`、`literal.cpp`、`pattern.cpp` | 解析块、语句、表达式和模式，解码字面量 |
 | [ast](../include/ast/) | `ast.hpp`、`node.hpp`、`visitor.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查语义约束 |

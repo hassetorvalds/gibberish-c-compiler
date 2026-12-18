@@ -7,18 +7,18 @@ namespace gibc::parser
   std::vector<FieldPattern> Parser::patternFields(T close)
   {
     std::vector<FieldPattern> result;
-    fields(close,
-           [&]
-           {
-             const auto start = stream.position();
-             auto field = name();
-             auto binding = stream.match(T::Colon) ? pattern() : std::make_unique<BindingPattern>(field);
-             result.push_back({std::move(field), std::move(binding), stream.rangeFrom(start)});
-           });
+    auto list = fields(close);
+    while (list.next())
+    {
+      const auto start = stream.position();
+      auto field = name();
+      auto binding = stream.match(T::Colon) ? pattern() : std::make_unique<BindingPattern>(field);
+      result.push_back({std::move(field), std::move(binding), stream.rangeFrom(start)});
+    }
     return result;
   }
 
-  std::unique_ptr<VariantPayloadPattern> Parser::payloadPattern(bool variant)
+  std::unique_ptr<VariantPayloadPattern> Parser::payloadPattern(PatternContext context)
   {
     const auto start = stream.position();
     if (stream.match(T::Pipe))
@@ -31,15 +31,13 @@ namespace gibc::parser
 
     stream.expect(T::LeftParen);
     auto result = std::make_unique<TuplePattern>();
-    if (!variant || !stream.match(T::RightParen))
+    if (context == PatternContext::Standalone || !stream.match(T::RightParen))
     {
       result->elements.push_back(pattern());
       stream.expect(T::Comma);
-      commaList(T::RightParen,
-                [&]
-                {
-                  result->elements.push_back(pattern());
-                });
+      CommaList elements(stream, T::RightParen);
+      while (elements.next())
+        result->elements.push_back(pattern());
     }
     result->range = stream.rangeFrom(start);
     return result;
@@ -56,14 +54,14 @@ namespace gibc::parser
       return std::make_unique<NegativePattern>(std::move(value), stream.rangeFrom(start));
     }
     if (stream.check(T::LeftParen) || stream.check(T::Pipe))
-      return payloadPattern(false);
+      return payloadPattern(PatternContext::Standalone);
     if (stream.check(T::Identifier))
     {
       auto id = name();
       if (stream.check(T::DoubleColon))
       {
         auto variant = path(std::move(id));
-        auto payload = payloadPattern(true);
+        auto payload = payloadPattern(PatternContext::Variant);
         return std::make_unique<VariantPattern>(std::move(variant), std::move(payload), stream.rangeFrom(start));
       }
       if (stream.match(T::LeftBrace))
