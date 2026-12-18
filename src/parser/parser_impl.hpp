@@ -7,18 +7,18 @@ namespace gibc::parser
 {
   using T = lexer::TokenType;
 
-  // 解析器只借用 Token。每个产生式在消费完最后一个符号后记录范围。
-  class Parser : private TokenStream
+  class Parser
   {
   public:
-    using TokenStream::TokenStream;
+    explicit Parser(const std::vector<lexer::Token> &tokens) : stream(tokens)
+    {
+    }
+    Parser(const std::vector<lexer::Token> &&) = delete;
+
     ast::Program program();
 
   private:
-    SourceRange rangeFrom(SourceLocation start) const
-    {
-      return {start, previousEnd()};
-    }
+    TokenStream stream;
 
     ast::Name name();
     ast::QualifiedPath path(ast::Name owner);
@@ -26,18 +26,18 @@ namespace gibc::parser
     // 读取到并消费结束符，返回非空列表是否以逗号结尾。
     template <class Read> bool commaList(T close, Read read)
     {
-      while (!check(close))
+      while (!stream.check(close))
       {
         read();
-        if (!match(T::Comma))
+        if (!stream.match(T::Comma))
         {
-          expect(close);
+          stream.expect(close);
           return false;
         }
-        if (match(close))
+        if (stream.match(close))
           return true;
       }
-      advance();
+      stream.advance();
       return false;
     }
 
@@ -46,13 +46,13 @@ namespace gibc::parser
     {
       if (close == T::Pipe)
       {
-        if (match(T::Colon))
+        if (stream.match(T::Colon))
         {
-          expect(close);
+          stream.expect(close);
           return;
         }
-        if (check(close))
-          expected("field or ':'");
+        if (stream.check(close))
+          stream.expected("field or ':'");
       }
       commaList(close, read);
     }

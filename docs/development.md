@@ -54,7 +54,10 @@ void example()
 | `match(type)` | 匹配时消费并返回 true，失败返回 false，适合可选项 |
 | `expect(type)` | 匹配时返回并消费当前项，失败在当前位置抛出语法诊断 |
 | `expectTypeClose()` | 消费容器类型的 `>`，遇到 `>=` 时留下 `=`，原 Token 列表不变 |
-| `previousEnd()` | 返回已消费部分的结束位置，用于记录节点的源码范围 |
+| `position()`、`previousEnd()` | 分别返回当前项的起点和已消费部分的终点 |
+| `rangeFrom(start)` | 返回从 `start` 到 `previousEnd()` 的左闭右开范围 |
+
+每次调用 `parser::parse(tokens)` 都会创建一个独立的 `Parser`。它持有一个 `TokenStream`，各条语法规则共用这条流。解析节点时先用 `stream.position()` 记录起点，消费完最后一个符号后用 `stream.rangeFrom(start)` 取得范围。
 
 词法器和解析器用 `fail(message)` 在当前位置报错，也可用 `fail(location, message)` 指定位置。解析器的 `expected(what)` 会补充当前 Token 的类型。
 

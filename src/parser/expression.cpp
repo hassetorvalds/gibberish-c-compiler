@@ -57,36 +57,36 @@ namespace gibc::parser
 
   ExprPtr Parser::rangeSuffix(ExprPtr start, Context context)
   {
-    if (!check(T::Range) && !check(T::RangeInclusive))
+    if (!stream.check(T::Range) && !stream.check(T::RangeInclusive))
       return start;
     const auto begin = start->range.begin;
-    const bool inclusive = advance().type == T::RangeInclusive;
+    const bool inclusive = stream.advance().type == T::RangeInclusive;
     auto range = std::make_unique<RangeExpr>(std::move(start), binary(context), inclusive);
-    if (match(T::Colon))
+    if (stream.match(T::Colon))
       range->step = binary(context);
-    if (check(T::Range) || check(T::RangeInclusive))
-      fail("range operators cannot be chained");
-    range->range = rangeFrom(begin);
+    if (stream.check(T::Range) || stream.check(T::RangeInclusive))
+      stream.fail("range operators cannot be chained");
+    range->range = stream.rangeFrom(begin);
     return range;
   }
 
   ExprPtr Parser::binary(Context context, int minimum)
   {
-    const auto start = peek().range.begin;
+    const auto start = stream.position();
     auto left = unary(context);
-    while (const auto op = binaryOp(peek().type))
+    while (const auto op = binaryOp(stream.peek().type))
     {
       if (op->precedence < minimum)
         break;
-      advance();
+      stream.advance();
       // 右侧只吸收更高优先级的运算，同级运算留给本层从左向右处理。
       auto right = binary(context, op->precedence + 1);
-      left = std::make_unique<BinaryExpr>(std::move(left), op->op, std::move(right), rangeFrom(start));
+      left = std::make_unique<BinaryExpr>(std::move(left), op->op, std::move(right), stream.rangeFrom(start));
       if (op->precedence == comparison)
       {
-        const auto next = binaryOp(peek().type);
+        const auto next = binaryOp(stream.peek().type);
         if (next && next->precedence == comparison)
-          fail("comparison operators cannot be chained");
+          stream.fail("comparison operators cannot be chained");
       }
     }
     return left;
@@ -94,29 +94,29 @@ namespace gibc::parser
 
   ExprPtr Parser::unary(Context context)
   {
-    const auto start = peek().range.begin;
-    if (check(T::Minus) || check(T::Bang))
+    const auto start = stream.position();
+    if (stream.check(T::Minus) || stream.check(T::Bang))
     {
-      const auto op = advance().type == T::Minus ? UnaryOp::Neg : UnaryOp::Not;
+      const auto op = stream.advance().type == T::Minus ? UnaryOp::Neg : UnaryOp::Not;
       auto operand = unary(context);
-      return std::make_unique<UnaryExpr>(op, std::move(operand), rangeFrom(start));
+      return std::make_unique<UnaryExpr>(op, std::move(operand), stream.rangeFrom(start));
     }
     auto expr = postfix(context);
-    while (match(T::KwAs))
+    while (stream.match(T::KwAs))
     {
       auto target = type();
-      expr = std::make_unique<CastExpr>(std::move(expr), std::move(target), rangeFrom(start));
+      expr = std::make_unique<CastExpr>(std::move(expr), std::move(target), stream.rangeFrom(start));
     }
     return expr;
   }
 
   ExprPtr Parser::postfix(Context context)
   {
-    const auto start = peek().range.begin;
+    const auto start = stream.position();
     auto expr = primary(context);
     while (true)
     {
-      if (match(T::LeftParen))
+      if (stream.match(T::LeftParen))
       {
         auto call = std::make_unique<CallExpr>(std::move(expr));
         call->trailingComma = commaList(T::RightParen,
@@ -126,34 +126,34 @@ namespace gibc::parser
                                         });
         expr = std::move(call);
       }
-      else if (match(T::Dot))
+      else if (stream.match(T::Dot))
       {
-        if (check(T::TupleIndex))
+        if (stream.check(T::TupleIndex))
           expr = std::make_unique<TupleIndexExpr>(std::move(expr), tupleIndex());
         else
           expr = std::make_unique<MemberExpr>(std::move(expr), name());
       }
-      else if (match(T::LeftBracket))
+      else if (stream.match(T::LeftBracket))
       {
         expr = std::make_unique<IndexExpr>(std::move(expr), expression());
-        expect(T::RightBracket);
+        stream.expect(T::RightBracket);
       }
       else
         return expr;
-      expr->range = rangeFrom(start);
+      expr->range = stream.rangeFrom(start);
     }
   }
 
   ExprPtr Parser::parentheses()
   {
-    const auto start = expect(T::LeftParen).range.begin;
-    if (match(T::RightParen))
-      return std::make_unique<UnitLiteral>(rangeFrom(start));
+    const auto start = stream.expect(T::LeftParen).range.begin;
+    if (stream.match(T::RightParen))
+      return std::make_unique<UnitLiteral>(stream.rangeFrom(start));
     auto first = expression();
-    if (!match(T::Comma))
+    if (!stream.match(T::Comma))
     {
-      expect(T::RightParen);
-      first->range = rangeFrom(start);
+      stream.expect(T::RightParen);
+      first->range = stream.rangeFrom(start);
       return first;
     }
     auto tuple = std::make_unique<TupleExpr>();
@@ -163,7 +163,7 @@ namespace gibc::parser
               {
                 tuple->elements.push_back(expression());
               });
-    tuple->range = rangeFrom(start);
+    tuple->range = stream.rangeFrom(start);
     return tuple;
   }
 
@@ -173,39 +173,40 @@ namespace gibc::parser
     fields(close,
            [&]
            {
-             const auto start = peek().range.begin;
+             const auto start = stream.position();
              auto field = name();
-             auto value = match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
-             result.push_back({std::move(field), std::move(value), rangeFrom(start)});
+             auto value =
+               stream.match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
+             result.push_back({std::move(field), std::move(value), stream.rangeFrom(start)});
            });
     return result;
   }
 
   RecordExpr Parser::record()
   {
-    const auto start = expect(T::Pipe).range.begin;
+    const auto start = stream.expect(T::Pipe).range.begin;
     RecordExpr result;
     result.fields = initializers(T::Pipe);
-    result.range = rangeFrom(start);
+    result.range = stream.rangeFrom(start);
     return result;
   }
 
   ExprPtr Parser::primary(Context context)
   {
-    const auto start = peek().range.begin;
+    const auto start = stream.position();
     if (auto value = literal())
       return value;
-    if (check(T::LeftParen))
+    if (stream.check(T::LeftParen))
       return parentheses();
-    if (check(T::LeftBrace))
+    if (stream.check(T::LeftBrace))
       return braceExpression();
-    if (check(T::KwIf))
+    if (stream.check(T::KwIf))
       return ifExpression();
-    if (check(T::KwMatch))
+    if (stream.check(T::KwMatch))
       return matchExpression();
-    if (match(T::KwSelf))
-      return std::make_unique<SelfExpr>(rangeFrom(start));
-    if (match(T::LeftBracket))
+    if (stream.match(T::KwSelf))
+      return std::make_unique<SelfExpr>(stream.rangeFrom(start));
+    if (stream.match(T::LeftBracket))
     {
       auto list = std::make_unique<ListExpr>();
       commaList(T::RightBracket,
@@ -213,27 +214,27 @@ namespace gibc::parser
                 {
                   list->elements.push_back(expression());
                 });
-      list->range = rangeFrom(start);
+      list->range = stream.rangeFrom(start);
       return list;
     }
-    if (check(T::Pipe))
+    if (stream.check(T::Pipe))
       return std::make_unique<RecordExpr>(record());
-    if (!check(T::Identifier))
-      expected("expression");
+    if (!stream.check(T::Identifier))
+      stream.expected("expression");
     auto id = name();
-    if (check(T::DoubleColon))
+    if (stream.check(T::DoubleColon))
     {
       auto qualified = path(std::move(id));
-      if (!check(T::Pipe))
+      if (!stream.check(T::Pipe))
         return std::make_unique<PathExpr>(std::move(qualified));
       auto payload = record();
-      return std::make_unique<RecordVariantExpr>(std::move(qualified), std::move(payload), rangeFrom(start));
+      return std::make_unique<RecordVariantExpr>(std::move(qualified), std::move(payload), stream.rangeFrom(start));
     }
-    if (context == Context::Normal && match(T::LeftBrace))
+    if (context == Context::Normal && stream.match(T::LeftBrace))
     {
       auto result = std::make_unique<StructExpr>(std::move(id));
       result->fields = initializers(T::RightBrace);
-      result->range = rangeFrom(start);
+      result->range = stream.rangeFrom(start);
       return result;
     }
     return std::make_unique<VariableExpr>(std::move(id.text), id.range);
@@ -241,36 +242,36 @@ namespace gibc::parser
 
   ExprPtr Parser::ifExpression()
   {
-    const auto start = peek().range.begin;
+    const auto start = stream.position();
     auto result = std::make_unique<IfExpr>();
     do
     {
-      const auto begin = advance().range.begin;
-      result->branches.push_back({expression(Context::Header), block(), rangeFrom(begin)});
-    } while (check(T::KwElif));
-    if (match(T::KwElse))
+      const auto begin = stream.advance().range.begin;
+      result->branches.push_back({expression(Context::Header), block(), stream.rangeFrom(begin)});
+    } while (stream.check(T::KwElif));
+    if (stream.match(T::KwElse))
       result->otherwise = block();
-    result->range = rangeFrom(start);
+    result->range = stream.rangeFrom(start);
     return result;
   }
 
   ExprPtr Parser::matchExpression()
   {
-    const auto start = expect(T::KwMatch).range.begin;
+    const auto start = stream.expect(T::KwMatch).range.begin;
     auto result = std::make_unique<MatchExpr>(expression(Context::Header));
-    expect(T::LeftBrace);
+    stream.expect(T::LeftBrace);
     commaList(T::RightBrace,
               [&]
               {
-                const auto begin = peek().range.begin;
+                const auto begin = stream.position();
                 auto binding = pattern();
                 ExprPtr guard;
-                if (match(T::KwIf))
+                if (stream.match(T::KwIf))
                   guard = expression();
-                expect(T::FatArrow);
-                result->arms.push_back({std::move(binding), std::move(guard), expression(), rangeFrom(begin)});
+                stream.expect(T::FatArrow);
+                result->arms.push_back({std::move(binding), std::move(guard), expression(), stream.rangeFrom(begin)});
               });
-    result->range = rangeFrom(start);
+    result->range = stream.rangeFrom(start);
     return result;
   }
 }

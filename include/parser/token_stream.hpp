@@ -22,9 +22,10 @@ namespace gibc::parser
     bool match(lexer::TokenType type);
     const lexer::Token &expect(lexer::TokenType type);
     void expectTypeClose();
+    SourceLocation position() const;
     SourceLocation previousEnd() const;
+    SourceRange rangeFrom(SourceLocation start) const;
 
-  protected:
     [[noreturn]] void expected(std::string_view what) const;
     [[noreturn]] void fail(std::string_view message) const;
     [[noreturn]] static void fail(SourceLocation position, std::string_view message);

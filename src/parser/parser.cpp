@@ -11,91 +11,91 @@ namespace gibc::parser
 
   Name Parser::name()
   {
-    const auto &token = expect(T::Identifier);
+    const auto &token = stream.expect(T::Identifier);
     return {token.lexeme, token.range};
   }
 
   QualifiedPath Parser::path(Name owner)
   {
     const auto start = owner.range.begin;
-    expect(T::DoubleColon);
+    stream.expect(T::DoubleColon);
     auto member = name();
-    return {std::move(owner), std::move(member), rangeFrom(start)};
+    return {std::move(owner), std::move(member), stream.rangeFrom(start)};
   }
 
   Program Parser::program()
   {
     Program result{};
-    result.range.begin = peek().range.begin;
-    while (!atEnd())
+    result.range.begin = stream.position();
+    while (!stream.atEnd())
       result.items.push_back(item());
-    result.range.end = peek().range.end;
+    result.range.end = stream.peek().range.end;
     return result;
   }
 
   ItemPtr Parser::item()
   {
-    const auto start = peek().range.begin;
-    if (check(T::KwFn))
+    const auto start = stream.position();
+    if (stream.check(T::KwFn))
       return std::make_unique<FnItem>(function(false));
 
-    if (match(T::KwStruct))
+    if (stream.match(T::KwStruct))
     {
       auto result = std::make_unique<StructItem>(name());
-      expect(T::LeftBrace);
+      stream.expect(T::LeftBrace);
       result->fields = typeFields(T::RightBrace);
-      result->range = rangeFrom(start);
+      result->range = stream.rangeFrom(start);
       return result;
     }
-    if (match(T::KwEnum))
+    if (stream.match(T::KwEnum))
     {
       auto result = std::make_unique<EnumItem>(name());
-      expect(T::LeftBrace);
+      stream.expect(T::LeftBrace);
       commaList(T::RightBrace,
                 [&]
                 {
-                  const auto begin = peek().range.begin;
-                  result->variants.push_back({name(), payloadType(), rangeFrom(begin)});
+                  const auto begin = stream.position();
+                  result->variants.push_back({name(), payloadType(), stream.rangeFrom(begin)});
                 });
-      result->range = rangeFrom(start);
+      result->range = stream.rangeFrom(start);
       return result;
     }
-    if (match(T::KwImpl))
+    if (stream.match(T::KwImpl))
     {
       auto result = std::make_unique<ImplItem>(name());
-      expect(T::LeftBrace);
-      while (check(T::KwFn))
+      stream.expect(T::LeftBrace);
+      while (stream.check(T::KwFn))
         result->functions.push_back(function(true));
-      expect(T::RightBrace);
-      result->range = rangeFrom(start);
+      stream.expect(T::RightBrace);
+      result->range = stream.rangeFrom(start);
       return result;
     }
-    expected("fn, struct, enum or impl");
+    stream.expected("fn, struct, enum or impl");
   }
 
   FnItem Parser::function(bool inImpl)
   {
-    const auto start = expect(T::KwFn).range.begin;
+    const auto start = stream.expect(T::KwFn).range.begin;
     FnItem fn(name());
-    expect(T::LeftParen);
+    stream.expect(T::LeftParen);
     commaList(T::RightParen,
               [&]
               {
-                const auto begin = peek().range.begin;
-                const bool isMutable = match(T::KwVar);
-                if (inImpl && !fn.receiver && fn.params.empty() && match(T::KwSelf))
+                const auto begin = stream.position();
+                const bool isMutable = stream.match(T::KwVar);
+                if (inImpl && !fn.receiver && fn.params.empty() && stream.match(T::KwSelf))
                 {
-                  fn.receiver = Receiver{isMutable, rangeFrom(begin)};
+                  fn.receiver = Receiver{isMutable, stream.rangeFrom(begin)};
                   return;
                 }
                 auto param = name();
-                expect(T::Colon);
-                fn.params.push_back({std::move(param), type(), isMutable, rangeFrom(begin)});
+                stream.expect(T::Colon);
+                fn.params.push_back({std::move(param), type(), isMutable, stream.rangeFrom(begin)});
               });
-    if (match(T::Arrow))
+    if (stream.match(T::Arrow))
       fn.returnType = type();
     fn.body = block();
-    fn.range = rangeFrom(start);
+    fn.range = stream.rangeFrom(start);
     return fn;
   }
 
@@ -105,74 +105,74 @@ namespace gibc::parser
     fields(close,
            [&]
            {
-             const auto start = peek().range.begin;
+             const auto start = stream.position();
              auto field = name();
-             expect(T::Colon);
-             result.push_back({std::move(field), type(), rangeFrom(start)});
+             stream.expect(T::Colon);
+             result.push_back({std::move(field), type(), stream.rangeFrom(start)});
            });
     return result;
   }
 
   std::unique_ptr<VariantPayloadType> Parser::payloadType()
   {
-    const auto start = peek().range.begin;
-    if (match(T::Pipe))
+    const auto start = stream.position();
+    if (stream.match(T::Pipe))
     {
       auto result = std::make_unique<RecordType>();
       result->fields = typeFields(T::Pipe);
-      result->range = rangeFrom(start);
+      result->range = stream.rangeFrom(start);
       return result;
     }
-    expect(T::LeftParen);
+    stream.expect(T::LeftParen);
     auto result = std::make_unique<TupleType>();
-    if (!match(T::RightParen))
+    if (!stream.match(T::RightParen))
     {
       result->elements.push_back(type());
-      expect(T::Comma);
+      stream.expect(T::Comma);
       commaList(T::RightParen,
                 [&]
                 {
                   result->elements.push_back(type());
                 });
     }
-    result->range = rangeFrom(start);
+    result->range = stream.rangeFrom(start);
     return result;
   }
 
   TypePtr Parser::type()
   {
-    const auto start = peek().range.begin;
-    if (check(T::Identifier))
+    const auto start = stream.position();
+    if (stream.check(T::Identifier))
       return std::make_unique<NamedType>(name());
-    if (check(T::LeftParen) && peek(1).type == T::RightParen)
+    if (stream.check(T::LeftParen) && stream.peek(1).type == T::RightParen)
     {
-      advance();
-      advance();
-      return std::make_unique<BuiltinType>(SimpleType::Unit, rangeFrom(start));
+      stream.advance();
+      stream.advance();
+      return std::make_unique<BuiltinType>(SimpleType::Unit, stream.rangeFrom(start));
     }
-    if (check(T::LeftParen) || check(T::Pipe))
+    if (stream.check(T::LeftParen) || stream.check(T::Pipe))
       return payloadType();
 
-    if (check(T::TypeList) || check(T::TypeDict))
+    if (stream.check(T::TypeList) || stream.check(T::TypeDict))
     {
-      const bool dict = advance().type == T::TypeDict;
-      expect(T::Less);
+      const bool dict = stream.advance().type == T::TypeDict;
+      stream.expect(T::Less);
       auto first = type();
       TypePtr value;
       if (dict)
       {
-        expect(T::Comma);
+        stream.expect(T::Comma);
         value = type();
       }
-      match(T::Comma);
-      expectTypeClose();
+      stream.match(T::Comma);
+      stream.expectTypeClose();
       if (dict)
-        return std::make_unique<DictType>(std::move(first), std::move(value), rangeFrom(start));
-      return std::make_unique<ListType>(std::move(first), rangeFrom(start));
+        return std::make_unique<DictType>(std::move(first), std::move(value), stream.rangeFrom(start));
+      return std::make_unique<ListType>(std::move(first), stream.rangeFrom(start));
     }
 
     SimpleType kind;
-    switch (peek().type)
+    switch (stream.peek().type)
     {
     case T::TypeI32:
       kind = SimpleType::I32;
@@ -196,8 +196,8 @@ namespace gibc::parser
       kind = SimpleType::Str;
       break;
     default:
-      expected("type");
+      stream.expected("type");
     }
-    return std::make_unique<BuiltinType>(kind, advance().range);
+    return std::make_unique<BuiltinType>(kind, stream.advance().range);
   }
 }

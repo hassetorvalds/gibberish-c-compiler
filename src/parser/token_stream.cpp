@@ -72,7 +72,7 @@ namespace gibc::parser
 
   void TokenStream::fail(std::string_view message) const
   {
-    fail(peek().range.begin, message);
+    fail(position(), message);
   }
 
   void TokenStream::fail(SourceLocation position, std::string_view message)
@@ -94,10 +94,20 @@ namespace gibc::parser
     split = true;
   }
 
+  SourceLocation TokenStream::position() const
+  {
+    return peek().range.begin;
+  }
+
+  SourceRange TokenStream::rangeFrom(SourceLocation start) const
+  {
+    return {start, previousEnd()};
+  }
+
   SourceLocation TokenStream::previousEnd() const
   {
     if (split)
       return assignments.back().range.begin;
-    return index == 0 ? peek().range.begin : tokens[index - 1].range.end;
+    return index == 0 ? position() : tokens[index - 1].range.end;
   }
 }

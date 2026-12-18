@@ -10,73 +10,73 @@ namespace gibc::parser
     fields(close,
            [&]
            {
-             const auto start = peek().range.begin;
+             const auto start = stream.position();
              auto field = name();
-             auto binding = match(T::Colon) ? pattern() : std::make_unique<BindingPattern>(field);
-             result.push_back({std::move(field), std::move(binding), rangeFrom(start)});
+             auto binding = stream.match(T::Colon) ? pattern() : std::make_unique<BindingPattern>(field);
+             result.push_back({std::move(field), std::move(binding), stream.rangeFrom(start)});
            });
     return result;
   }
 
   std::unique_ptr<VariantPayloadPattern> Parser::payloadPattern(bool variant)
   {
-    const auto start = peek().range.begin;
-    if (match(T::Pipe))
+    const auto start = stream.position();
+    if (stream.match(T::Pipe))
     {
       auto result = std::make_unique<RecordPattern>();
       result->fields = patternFields(T::Pipe);
-      result->range = rangeFrom(start);
+      result->range = stream.rangeFrom(start);
       return result;
     }
 
-    expect(T::LeftParen);
+    stream.expect(T::LeftParen);
     auto result = std::make_unique<TuplePattern>();
-    if (!variant || !match(T::RightParen))
+    if (!variant || !stream.match(T::RightParen))
     {
       result->elements.push_back(pattern());
-      expect(T::Comma);
+      stream.expect(T::Comma);
       commaList(T::RightParen,
                 [&]
                 {
                   result->elements.push_back(pattern());
                 });
     }
-    result->range = rangeFrom(start);
+    result->range = stream.rangeFrom(start);
     return result;
   }
 
   PatternPtr Parser::pattern()
   {
-    const auto start = peek().range.begin;
-    if (match(T::Wildcard))
-      return std::make_unique<WildcardPattern>(rangeFrom(start));
-    if (match(T::Minus))
+    const auto start = stream.position();
+    if (stream.match(T::Wildcard))
+      return std::make_unique<WildcardPattern>(stream.rangeFrom(start));
+    if (stream.match(T::Minus))
     {
       auto value = number();
-      return std::make_unique<NegativePattern>(std::move(value), rangeFrom(start));
+      return std::make_unique<NegativePattern>(std::move(value), stream.rangeFrom(start));
     }
-    if (check(T::LeftParen) || check(T::Pipe))
+    if (stream.check(T::LeftParen) || stream.check(T::Pipe))
       return payloadPattern(false);
-    if (check(T::Identifier))
+    if (stream.check(T::Identifier))
     {
       auto id = name();
-      if (check(T::DoubleColon))
+      if (stream.check(T::DoubleColon))
       {
         auto variant = path(std::move(id));
         auto payload = payloadPattern(true);
-        return std::make_unique<VariantPattern>(std::move(variant), std::move(payload), rangeFrom(start));
+        return std::make_unique<VariantPattern>(std::move(variant), std::move(payload), stream.rangeFrom(start));
       }
-      if (match(T::LeftBrace))
+      if (stream.match(T::LeftBrace))
       {
         auto result = std::make_unique<StructPattern>(std::move(id));
         result->fields = patternFields(T::RightBrace);
-        result->range = rangeFrom(start);
+        result->range = stream.rangeFrom(start);
         return result;
       }
       return std::make_unique<BindingPattern>(std::move(id));
     }
     if (auto value = literal())
       return std::make_unique<LiteralPattern>(std::move(value));
-    expected("pattern");
+    stream.expected("pattern");
   }
 }

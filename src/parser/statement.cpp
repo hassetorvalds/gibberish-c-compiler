@@ -30,127 +30,129 @@ namespace gibc::parser
 
   Block Parser::block()
   {
-    return blockBody(expect(T::LeftBrace).range.begin);
+    return blockBody(stream.expect(T::LeftBrace).range.begin);
   }
 
   Block Parser::blockBody(SourceLocation start, Block result)
   {
-    while (!check(T::RightBrace) && !atEnd())
+    while (!stream.check(T::RightBrace) && !stream.atEnd())
     {
       if (auto stmt = keywordStatement())
         result.statements.push_back(std::move(stmt));
       else
       {
-        const auto first = peek().type;
+        const auto first = stream.peek().type;
         finishExpression(result, first, expression());
       }
     }
-    expect(T::RightBrace);
-    result.range = rangeFrom(start);
+    stream.expect(T::RightBrace);
+    result.range = stream.rangeFrom(start);
     return result;
   }
 
   StmtPtr Parser::keywordStatement()
   {
-    const auto start = peek().range.begin;
-    if (check(T::KwLet) || check(T::KwVar))
+    const auto start = stream.position();
+    if (stream.check(T::KwLet) || stream.check(T::KwVar))
     {
-      const auto kind = advance().type == T::KwLet ? BindingKind::Let : BindingKind::Var;
+      const auto kind = stream.advance().type == T::KwLet ? BindingKind::Let : BindingKind::Var;
       auto binding = pattern();
       TypePtr annotation;
-      if (match(T::Colon))
+      if (stream.match(T::Colon))
         annotation = type();
-      expect(T::Assign);
+      stream.expect(T::Assign);
       auto initializer = expression();
-      expect(T::Semicolon);
-      auto decl = std::make_unique<DeclStmt>(kind, std::move(binding), std::move(initializer), rangeFrom(start));
+      stream.expect(T::Semicolon);
+      auto decl = std::make_unique<DeclStmt>(kind, std::move(binding), std::move(initializer), stream.rangeFrom(start));
       decl->annotation = std::move(annotation);
       return decl;
     }
-    if (match(T::KwWhile))
+    if (stream.match(T::KwWhile))
     {
       auto condition = expression(Context::Header);
       auto body = block();
-      return std::make_unique<WhileStmt>(std::move(condition), std::move(body), rangeFrom(start));
+      return std::make_unique<WhileStmt>(std::move(condition), std::move(body), stream.rangeFrom(start));
     }
-    if (match(T::KwLoop))
+    if (stream.match(T::KwLoop))
     {
       auto body = block();
-      return std::make_unique<LoopStmt>(std::move(body), rangeFrom(start));
+      return std::make_unique<LoopStmt>(std::move(body), stream.rangeFrom(start));
     }
-    if (match(T::KwFor))
+    if (stream.match(T::KwFor))
     {
       auto binding = pattern();
-      expect(T::KwIn);
+      stream.expect(T::KwIn);
       auto iterable = expression(Context::Header);
       auto body = block();
-      return std::make_unique<ForInStmt>(std::move(binding), std::move(iterable), std::move(body), rangeFrom(start));
+      return std::make_unique<ForInStmt>(std::move(binding), std::move(iterable), std::move(body),
+                                         stream.rangeFrom(start));
     }
-    if (match(T::KwReturn))
+    if (stream.match(T::KwReturn))
     {
       ExprPtr value;
-      if (!check(T::Semicolon))
+      if (!stream.check(T::Semicolon))
         value = expression();
-      expect(T::Semicolon);
-      return std::make_unique<ReturnStmt>(std::move(value), rangeFrom(start));
+      stream.expect(T::Semicolon);
+      return std::make_unique<ReturnStmt>(std::move(value), stream.rangeFrom(start));
     }
-    if (match(T::KwBreak))
+    if (stream.match(T::KwBreak))
     {
-      expect(T::Semicolon);
-      return std::make_unique<BreakStmt>(rangeFrom(start));
+      stream.expect(T::Semicolon);
+      return std::make_unique<BreakStmt>(stream.rangeFrom(start));
     }
-    if (match(T::KwContinue))
+    if (stream.match(T::KwContinue))
     {
-      expect(T::Semicolon);
-      return std::make_unique<ContinueStmt>(rangeFrom(start));
+      stream.expect(T::Semicolon);
+      return std::make_unique<ContinueStmt>(stream.rangeFrom(start));
     }
     return nullptr;
   }
 
   void Parser::finishExpression(Block &body, T first, ExprPtr expr)
   {
-    if (check(T::RightBrace))
+    if (stream.check(T::RightBrace))
     {
       body.tail = std::move(expr);
       return;
     }
     const auto start = expr->range.begin;
-    if (const auto op = assignmentOp(peek().type))
+    if (const auto op = assignmentOp(stream.peek().type))
     {
-      advance();
+      stream.advance();
       auto value = expression();
-      expect(T::Semicolon);
-      body.statements.push_back(std::make_unique<AssignStmt>(std::move(expr), *op, std::move(value), rangeFrom(start)));
+      stream.expect(T::Semicolon);
+      body.statements.push_back(
+        std::make_unique<AssignStmt>(std::move(expr), *op, std::move(value), stream.rangeFrom(start)));
       return;
     }
 
     if ((first == T::LeftBrace && dynamic_cast<BlockExpr *>(expr.get())) ||
         (first == T::KwIf && dynamic_cast<IfExpr *>(expr.get())) ||
         (first == T::KwMatch && dynamic_cast<MatchExpr *>(expr.get())))
-      match(T::Semicolon);
+      stream.match(T::Semicolon);
     else
-      expect(T::Semicolon);
-    body.statements.push_back(std::make_unique<ExprStmt>(std::move(expr), rangeFrom(start)));
+      stream.expect(T::Semicolon);
+    body.statements.push_back(std::make_unique<ExprStmt>(std::move(expr), stream.rangeFrom(start)));
   }
 
   ExprPtr Parser::braceExpression()
   {
-    const auto start = expect(T::LeftBrace).range.begin;
-    if (match(T::Colon))
+    const auto start = stream.expect(T::LeftBrace).range.begin;
+    if (stream.match(T::Colon))
     {
-      expect(T::RightBrace);
-      return std::make_unique<DictExpr>(rangeFrom(start));
+      stream.expect(T::RightBrace);
+      return std::make_unique<DictExpr>(stream.rangeFrom(start));
     }
 
     Block body{};
     if (auto stmt = keywordStatement())
       body.statements.push_back(std::move(stmt));
-    else if (!check(T::RightBrace) && !atEnd())
+    else if (!stream.check(T::RightBrace) && !stream.atEnd())
     {
       // 冒号紧跟 OrExpr 才是字典，区间后的冒号属于步长。
-      const auto first = peek().type;
+      const auto first = stream.peek().type;
       auto key = binary(Context::Normal);
-      if (check(T::Colon))
+      if (stream.check(T::Colon))
         return dictionary(start, std::move(key));
       finishExpression(body, first, rangeSuffix(std::move(key), Context::Normal));
     }
@@ -164,11 +166,11 @@ namespace gibc::parser
     {
       auto key = first ? std::move(first) : binary(Context::Normal);
       const auto begin = key->range.begin;
-      expect(T::Colon);
-      dict->entries.push_back({std::move(key), expression(), rangeFrom(begin)});
-    } while (match(T::Comma) && !check(T::RightBrace));
-    expect(T::RightBrace);
-    dict->range = rangeFrom(start);
+      stream.expect(T::Colon);
+      dict->entries.push_back({std::move(key), expression(), stream.rangeFrom(begin)});
+    } while (stream.match(T::Comma) && !stream.check(T::RightBrace));
+    stream.expect(T::RightBrace);
+    dict->range = stream.rangeFrom(start);
     return dict;
   }
 }
