@@ -12,7 +12,7 @@ namespace gibc::ir
   class FunctionEmitter
   {
   public:
-    void emit(std::string_view name, const ast::Block &block, std::ostream &out);
+    void emit(const ast::FnItem &function, std::ostream &out);
 
   private:
     static std::string slotName(ast::SymbolId id);

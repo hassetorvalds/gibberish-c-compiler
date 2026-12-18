@@ -131,7 +131,7 @@ gibc::semantic::analyze(program);
 
 `gibc --ir examples/m1.1.gib > m1.ll` 在语义检查成功后调用 [ir::generate(program, out)](../include/ir/generator.hpp)。生成器读取 AST 中的符号编号和表达式类型，先在内存中构建完整模块，再写入输出流。诊断只写入标准错误流。
 
-[FunctionEmitter](../src/ir/generator_impl.hpp) 分开收集入口栈槽和按执行顺序生成的指令。变量读写共用按符号编号命名的栈槽，临时值和基本块编号在函数内分配。二元运算先求左侧再求右侧，成功时进入下一基本块，溢出时跳转到函数内共享的错误块。工具链命令见[验收说明](ir.md#工具链与验收)。
+[FunctionEmitter](../src/ir/generator_impl.hpp) 的 `emit(function, out)` 接收完整的 `FnItem`，从中读取函数名称与函数体。函数定义和平台入口包装器通过同一个内部命名函数生成 LLVM 符号。生成器分开收集入口栈槽和按执行顺序生成的指令，变量读写共用按符号编号命名的栈槽，临时值和基本块编号在函数内分配。二元运算先求左侧再求右侧，成功时进入下一基本块，溢出时跳转到函数内共享的错误块。工具链命令见[验收说明](ir.md#工具链与验收)。
 
 ### 模块分工
 
