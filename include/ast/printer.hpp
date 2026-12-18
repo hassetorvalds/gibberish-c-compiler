@@ -6,6 +6,6 @@
 
 namespace gibc::ast
 {
-  // 预留给 --ast，在语义分析前输出语法树。
+  // 按源码顺序输出语法树，每层缩进两个空格。
   void print(const Program &program, std::ostream &out);
 }

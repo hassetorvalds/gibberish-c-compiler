@@ -11,3 +11,7 @@ endif()
 add_executable(frontend_test test_frontend.cpp)
 target_link_libraries(frontend_test PRIVATE gibc_core)
 add_test(NAME frontend COMMAND frontend_test)
+
+add_executable(ast_test test_ast.cpp)
+target_link_libraries(ast_test PRIVATE gibc_core)
+add_test(NAME ast COMMAND ast_test)
