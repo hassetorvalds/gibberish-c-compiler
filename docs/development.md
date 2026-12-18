@@ -104,8 +104,6 @@ gibc::ast::Program example()
 
 `gibc --ast examples/sum.gib` 先调用 [`gibc::parser::parse(tokens)`](../include/parser/parser.hpp) 构建整个程序树，成功后才打印。空程序只输出 `Program`。解析器复制名称、字面量和源码范围，返回的 AST 可以独立于 Token 列表使用。名称绑定、类型检查和入口签名检查留给语义分析。
 
-[AST 测试](../tests/test_ast.cpp)分别用手工构造和解析源码得到 P0 示例的语法树，核对节点结构和打印结果。构建后在构建目录中运行 `ctest -V -R '^ast$'` 可查看树形输出。
-
 ### 模块分工
 
 公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析和 IR 生成仍待实现。
@@ -133,15 +131,18 @@ gibc::ast::Program example()
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查语义约束 |
 | [ir](../src/ir/) | `ir.hpp`、`generator.hpp/.cpp`、`statement.cpp`、`expression.cpp`、`printer.hpp/.cpp` | 定义中间表示，分配临时变量和标签，生成并打印指令 |
 
-### 构建与测试
+### 构建与运行
 
-按[首页](../README.md)的命令构建。第三方头文件随源码提供，可离线构建。CLI11 采用 [BSD-3-Clause](../lib/CLI11/LICENSE)，[nlohmann/json 3.7.3](../lib/nlohmann/json.hpp) 的 MIT 许可见头文件开头。
+按[首页](../README.md#构建与运行)的命令构建并运行[求和示例](../examples/sum.gib)。CLI11 的头文件随源码提供，采用 [BSD-3-Clause](../lib/CLI11/LICENSE) 许可，可离线构建。
 
-- [前端测试](../tests/test_frontend.cpp)检查源码范围、词法和语法诊断、空程序与末尾 EOF 约束。
-- [词法测试](../tests/test_lexer.cpp)读取 [lexer_cases.json](../tests/lexer_cases.json)。成功用例核对 Token 列表。错误用例检查词法阶段、非空原因和位置，`expected` 对象中的 `offset`、`line` 和 `column` 分别表示字节偏移、行号和列号。
-- [解析器测试](../tests/test_parser.cpp)覆盖源码范围、表达式优先级、模式、字面量和错误输入。
-- CMake 检测到 Python 3 后还会注册[命令行测试](../tests/test_cli.py)，将 [sum.gib](../examples/sum.gib) 的输出与 [sum.tokens](../tests/sum.tokens) 和 [sum.ast](../tests/sum.ast) 对照。
-- 只构建编译器时，在配置命令中加 `-DBUILD_TESTING=OFF`。使用 Visual Studio 等多配置生成器时，构建时加 `--config Debug`，在仓库根目录运行 `./build/Debug/gibc.exe --tokens examples/sum.gib`，再进入 `build/` 运行 `ctest -C Debug --output-on-failure`。
+使用 Visual Studio 等多配置生成器时，在仓库根目录执行以下命令。
+
+```sh
+cmake -S . -B build
+cmake --build build --config Debug
+./build/Debug/gibc.exe --tokens examples/sum.gib
+./build/Debug/gibc.exe --ast examples/sum.gib
+```
 
 ## 实现顺序
 

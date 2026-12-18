@@ -8,9 +8,6 @@
 /CMakeCache.txt
 /CMakeFiles/
 /cmake_install.cmake
-/CTestTestfile.cmake
-/DartConfiguration.tcl
-/Testing/
 /Makefile
 *.o
 *.obj
@@ -18,7 +15,6 @@
 *.lib
 *.pdb
 *.exe
-tester
 /gibc
 
 # Local tools

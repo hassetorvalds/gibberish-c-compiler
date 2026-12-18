@@ -10,7 +10,7 @@ GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `
 
 **当前进度**　已实现[词法和语法分析](docs/grammar.md)，可以打印 Token 表格和[抽象语法树](docs/development.md#ast-打印)。语义检查和三地址码生成尚未实现。
 
-## 构建与测试
+## 构建与运行
 
 需要 CMake 3.16+、支持 C++17 的编译器和构建工具。以下命令在仓库根目录执行，适用于 Ninja 等单配置生成器。
 
@@ -19,11 +19,9 @@ cmake -S . -B build
 cmake --build build
 ./build/gibc --tokens examples/sum.gib
 ./build/gibc --ast examples/sum.gib
-cd build
-ctest --output-on-failure
 ```
 
-`--tokens` 是默认模式。表格从左到右展示起始行号、列号、[类型名](include/lexer/token.hpp)和原文。以下是[示例输出](tests/sum.tokens)的前几行。
+`--tokens` 是默认模式。表格从左到右展示起始行号、列号、[类型名](include/lexer/token.hpp)和原文。以下是[求和示例](examples/sum.gib)输出的前几行。
 
 ```text
 Line  Col  Type             Lexeme
@@ -34,17 +32,17 @@ Line  Col  Type             Lexeme
    1   13  IDENTIFIER       xs
 ```
 
-`--ast` 按源码顺序打印[抽象语法树](tests/sum.ast)，每层缩进两个空格。`--tokens` 和 `--ast` 互斥。遇到词法或语法错误时，编译器会报告文件名、行列号和原因，并以非零状态退出。
+`--ast` 按源码顺序打印[抽象语法树](docs/development.md#ast-打印)，每层缩进两个空格。`--tokens` 和 `--ast` 互斥。遇到词法或语法错误时，编译器会报告文件名、行列号和原因，并以非零状态退出。
 
 ## 文档
 
 | 文档                                   | 内容                                           |
 | -------------------------------------- | ---------------------------------------------- |
-| [首版实现范围提案](docs/mvp.md)        | 最小功能、验收程序和回归测试                   |
+| [首版实现范围提案](docs/mvp.md)        | 最小功能、验收程序和验收方法                   |
 | [Gibberish 语言指南](docs/language.md) | 从一个求和程序了解类型、绑定、控制流与模式匹配 |
 | [EBNF 文法](docs/grammar.md)           | 词法规则、产生式、解析歧义与语义约束           |
 | [IR 指令集](docs/ir.md)                | 值、栈槽、基本块与指令表                       |
 | [从 AST 到 IR](docs/lowering.md)       | 表达式、循环与模式的翻译规则及完整求和示例     |
-| [GibCC 开发指南](docs/development.md)  | 代码结构、测试、实现顺序与待定设计             |
+| [GibCC 开发指南](docs/development.md)  | 代码结构、构建、实现顺序与待定设计             |
 
 本项目采用 [Apache License 2.0](LICENSE)。
