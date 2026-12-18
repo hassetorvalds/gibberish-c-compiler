@@ -45,5 +45,6 @@ add_executable(gibc src/main.cpp)
 target_link_libraries(gibc PRIVATE gibc_core CLI11::CLI11)
 
 install(TARGETS gibc RUNTIME DESTINATION bin)
+install(FILES runtime/panic.c DESTINATION share/gibc/runtime)
 install(FILES LICENSE DESTINATION share/licenses/gibc)
 install(FILES lib/CLI11/LICENSE DESTINATION share/licenses/gibc/CLI11)

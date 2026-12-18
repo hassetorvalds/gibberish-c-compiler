@@ -146,7 +146,7 @@ fn main() {
 }
 ```
 
-将以下模块保存为 `program.ll`。`gib_print_i32` 只实现本例的固定格式输出；`gib_panic` 的错误码 `1` 在本例表示整数溢出，这两个名字尚不是完整运行时 ABI。
+将以下模块保存为 `program.ll`。`gib_print_i32` 只实现本例的固定格式输出。`gib_panic` 使用[编译器随附的运行时源码](../runtime/panic.c)，错误码 `1` 表示整数溢出。
 
 ```llvm
 target triple = "x86_64-w64-windows-gnu"
@@ -205,20 +205,14 @@ entry:
 }
 ```
 
-将以下最小链接示例保存为 `runtime.c`，它仅供验证上面的两个外部调用，不包含字符串、容器或一般格式化实现：
+将以下打印函数保存为 `runtime.c`，与 `runtime/panic.c` 一起链接。该函数仅供验证本例的整数输出。
 
 ```c
 #include <inttypes.h>
 #include <stdio.h>
-#include <stdlib.h>
 
 void gib_print_i32(int32_t value) {
     printf("%" PRId32 "\n", value);
-}
-
-_Noreturn void gib_panic(int32_t code) {
-    fprintf(stderr, "运行时错误：%" PRId32 "\n", code);
-    exit(EXIT_FAILURE);
 }
 ```
 

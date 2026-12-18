@@ -69,9 +69,28 @@ GibCC 直接生成标准 LLVM IR 文本（`.ll`）。名称绑定、类型检查
 - `print` / `error` 接收保留类型信息的参数，在调用路径上校验格式，写入相应输出流后正常返回。一般格式化调用不直接等同于 C 的 `printf`。
 - 堆对象生命周期由 Gibberish 运行时管理，返回后仍被引用的对象不能放在当前函数栈上。具体回收策略在实现容器前确定，必须考虑共享和循环引用。
 
-运行时函数的符号、参数布局和所有权约定随相应功能实现固定；不要仅为提前列出接口而声明整套尚未实现的 ABI。
+当前 [runtime/panic.c](../runtime/panic.c) 提供 C11 函数 `_Noreturn void gib_panic(int32_t code)`。错误码 1 表示整数溢出，函数向标准错误流报告错误并以失败状态退出。其他运行时接口随相应功能实现。
 
 ## 工具链与验收
+
+### 编译 M1.1
+
+在仓库根目录生成和校验模块。以下链接命令需要 Clang 和对应的 MinGW 头文件、库与链接器。
+
+```sh
+./build/gibc --ir examples/m1.1.gib > m1.ll
+llvm-as m1.ll -o m1.bc
+opt -passes=verify -disable-output m1.bc
+opt -S -passes=mem2reg,verify m1.bc -o m1.opt.ll
+clang --target=x86_64-w64-windows-gnu -O0 m1.ll runtime/panic.c -o m1.exe
+clang --target=x86_64-w64-windows-gnu -O2 m1.opt.ll runtime/panic.c -o m1-opt.exe
+```
+
+两个程序都应静默退出，退出码为 0。将输入换成 `fn main() { let x = 2147483647 + 1; }` 后，生成与校验仍应成功，执行时报告溢出并以非零状态退出。使用安装后的编译器时，运行时源码位于安装前缀下的 `share/gibc/runtime/panic.c`。
+
+在 x86-64 Linux 上可用 `clang -O0 m1.ll runtime/panic.c -o m1` 做本机验证。Clang 会提示用宿主目标覆盖模块的 Windows 目标。此时要从 IR 重新编译，不能链接 Windows 目标文件。
+
+### 复核手写的循环示例
 
 可将[完整示例](lowering.md#完整示例)中的 LLVM 和 C 代码分别保存为 `program.ll` 与 `runtime.c`，在具备 MinGW 链接环境的 LLVM 19.1.x 下执行：
 
@@ -79,8 +98,8 @@ GibCC 直接生成标准 LLVM IR 文本（`.ll`）。名称绑定、类型检查
 llvm-as program.ll -o program.bc
 opt -passes=verify -disable-output program.bc
 opt -S -passes=mem2reg,verify program.bc -o program.opt.ll
-clang --target=x86_64-w64-windows-gnu -O0 program.ll runtime.c -o program.exe
-clang --target=x86_64-w64-windows-gnu -O2 program.opt.ll runtime.c -o program-opt.exe
+clang --target=x86_64-w64-windows-gnu -O0 program.ll runtime.c runtime/panic.c -o program.exe
+clang --target=x86_64-w64-windows-gnu -O2 program.opt.ll runtime.c runtime/panic.c -o program-opt.exe
 ```
 
 两个程序都应输出 `10` 并正常退出。这些命令验证手写的循环与函数调用示例，超出当前 M1.1 的生成范围。需要分开生成目标文件时，可使用 `llc -filetype=obj`，再交给同一目标的 Clang 驱动链接。
