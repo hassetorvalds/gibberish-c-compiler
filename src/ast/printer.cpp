@@ -3,13 +3,14 @@
 #include <limits>
 #include <ostream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace gibc::ast
 {
   namespace
   {
-    const char *symbol(BinaryOp op)
+    const char *spelling(BinaryOp op)
     {
       switch (op)
       {
@@ -43,7 +44,7 @@ namespace gibc::ast
       throw std::logic_error("unknown binary operator");
     }
 
-    const char *symbol(AssignOp op)
+    const char *spelling(AssignOp op)
     {
       switch (op)
       {
@@ -63,13 +64,40 @@ namespace gibc::ast
       throw std::logic_error("unknown assignment operator");
     }
 
-    // 每层复用同一个输出流。std::visit 要求每种节点都有对应的重载。
-    struct Printer
+    const char *spelling(SimpleType type)
     {
+      switch (type)
+      {
+      case SimpleType::I32:
+        return "i32";
+      case SimpleType::U32:
+        return "u32";
+      case SimpleType::I64:
+        return "i64";
+      case SimpleType::F64:
+        return "f64";
+      case SimpleType::Bool:
+        return "bool";
+      case SimpleType::Char:
+        return "char";
+      case SimpleType::Str:
+        return "str";
+      case SimpleType::Unit:
+        return "()";
+      }
+      throw std::logic_error("unknown simple type");
+    }
+
+    struct Printer final : Visitor
+    {
+      Printer(std::ostream &out, std::size_t depth) : out(out), depth(depth)
+      {
+      }
+
       std::ostream &out;
       std::size_t depth;
 
-      Printer child() const
+      Printer nested() const
       {
         return {out, depth + 1};
       }
@@ -79,301 +107,269 @@ namespace gibc::ast
         return out << std::string(depth * 2, ' ');
       }
 
-      template <class T>
-      void children(const std::vector<T> &nodes) const
+      template <class T> void child(const T &node) const
+      {
+        auto printer = nested();
+        printer.visit(node);
+      }
+
+      template <class T> void children(const std::vector<T> &nodes) const
       {
         for (const auto &node : nodes)
-          child()(node);
+          child(node);
       }
 
-      template <class T>
-      void section(std::string_view label, const T &value) const
+      template <class T> void section(std::string_view label, const T &value) const
       {
-        child().line() << label << '\n';
-        child().child()(value);
+        auto sectionPrinter = nested();
+        sectionPrinter.line() << label << '\n';
+        sectionPrinter.child(value);
       }
 
-      template <class T>
-      void operator()(const std::unique_ptr<T> &value) const
+      template <class T> void visit(const std::unique_ptr<T> &value)
       {
         if (!value)
           throw std::logic_error("missing required AST child");
-        (*this)(*value);
+        value->accept(*this);
       }
 
-      void operator()(const Item &item) const
-      {
-        std::visit(*this, item.node);
-      }
-
-      void operator()(const Stmt &stmt) const
-      {
-        std::visit(*this, stmt.node);
-      }
-
-      void operator()(const Expr &expr) const
-      {
-        std::visit(*this, expr.node);
-      }
-
-      void operator()(const StructItem &item) const
+      // 顶层项与函数
+      void visit(const StructItem &item) override
       {
         line() << "Struct " << item.name.text << '\n';
         children(item.fields);
       }
 
-      void operator()(const EnumItem &item) const
+      void visit(const EnumItem &item) override
       {
         line() << "Enum " << item.name.text << '\n';
         children(item.variants);
       }
 
-      void operator()(const EnumVariant &variant) const
+      void visit(const EnumVariant &variant) const
       {
         line() << "Variant " << variant.name.text << '\n';
-        std::visit(child(), variant.payload);
+        child(variant.payload);
       }
 
-      void operator()(const ImplItem &item) const
+      void visit(const ImplItem &item) override
       {
         line() << "Impl " << item.target.text << '\n';
         children(item.functions);
       }
 
-      void operator()(const FnItem &fn) const
+      void visit(const FnItem &fn) override
       {
         line() << "Fn " << fn.name.text << '\n';
         if (fn.receiver)
-          child().line() << (fn.receiver->isMutable ? "Receiver var self" : "Receiver self") << '\n';
+          nested().line() << (fn.receiver->isMutable ? "Receiver var self" : "Receiver self") << '\n';
         children(fn.params);
         if (fn.returnType)
-          section("ReturnType", *fn.returnType);
-        child()(fn.body);
+          section("ReturnType", fn.returnType);
+        child(fn.body);
       }
 
-      void operator()(const Param &param) const
+      void visit(const Param &param) const
       {
         line() << (param.isMutable ? "Param var " : "Param ") << param.name.text << '\n';
-        child()(param.type);
+        child(param.type);
       }
 
-      void operator()(const Type &type) const
-      {
-        std::visit(*this, type.node);
-      }
-
-      void operator()(const NamedType &type) const
+      // 类型标注
+      void visit(const NamedType &type) override
       {
         line() << "NamedType " << type.name.text << '\n';
       }
 
-      void operator()(SimpleType type) const
+      void visit(const BuiltinType &type) override
       {
-        switch (type)
-        {
-        case SimpleType::I32:
-          line() << "Type i32\n";
-          break;
-        case SimpleType::U32:
-          line() << "Type u32\n";
-          break;
-        case SimpleType::I64:
-          line() << "Type i64\n";
-          break;
-        case SimpleType::F64:
-          line() << "Type f64\n";
-          break;
-        case SimpleType::Bool:
-          line() << "Type bool\n";
-          break;
-        case SimpleType::Char:
-          line() << "Type char\n";
-          break;
-        case SimpleType::Str:
-          line() << "Type str\n";
-          break;
-        case SimpleType::Unit:
-          line() << "Type ()\n";
-          break;
-        }
+        line() << "Type " << spelling(type.kind) << '\n';
       }
 
-      void operator()(const ListType &type) const
+      void visit(const ListType &type) override
       {
         line() << "ListType\n";
-        child()(type.element);
+        child(type.element);
       }
 
-      void operator()(const DictType &type) const
+      void visit(const DictType &type) override
       {
         line() << "DictType\n";
-        child()(type.key);
-        child()(type.value);
+        child(type.key);
+        child(type.value);
       }
 
-      void operator()(const TupleType &type) const
+      void visit(const TupleType &type) override
       {
         line() << "TupleType\n";
         children(type.elements);
       }
 
-      void operator()(const RecordType &type) const
+      void visit(const RecordType &type) override
       {
         line() << "RecordType\n";
         children(type.fields);
       }
 
-      void operator()(const Field &field) const
+      void visit(const Field &field) const
       {
         line() << "Field " << field.name.text << '\n';
-        child()(field.type);
+        child(field.type);
       }
 
-      void operator()(const Pattern &pattern) const
+      // 绑定与解构模式
+      void visit(const BindingPattern &pattern) override
       {
-        std::visit(*this, pattern.node);
+        line() << "Binding " << pattern.name.text << '\n';
       }
 
-      void operator()(const Name &name) const
-      {
-        line() << "Binding " << name.text << '\n';
-      }
-
-      void operator()(const Wildcard &) const
+      void visit(const WildcardPattern &) override
       {
         line() << "Wildcard\n";
       }
 
-      void operator()(const NegativePattern &pattern) const
+      void visit(const LiteralPattern &pattern) override
       {
-        line() << "NegativePattern\n";
-        std::visit(child(), pattern.number);
+        visit(pattern.literal);
       }
 
-      void operator()(const TuplePattern &pattern) const
+      void visit(const NegativePattern &pattern) override
+      {
+        line() << "NegativePattern\n";
+        child(pattern.number);
+      }
+
+      void visit(const TuplePattern &pattern) override
       {
         line() << "TuplePattern\n";
         children(pattern.elements);
       }
 
-      void operator()(const RecordPattern &pattern) const
+      void visit(const RecordPattern &pattern) override
       {
         line() << "RecordPattern\n";
         children(pattern.fields);
       }
 
-      void operator()(const FieldPattern &field) const
+      void visit(const FieldPattern &field) const
       {
         line() << "FieldPattern " << field.field.text << '\n';
-        child()(field.binding);
+        child(field.binding);
       }
 
-      void operator()(const StructPattern &pattern) const
+      void visit(const StructPattern &pattern) override
       {
         line() << "StructPattern " << pattern.type.text << '\n';
         children(pattern.fields);
       }
 
-      void operator()(const VariantPattern &pattern) const
+      void visit(const VariantPattern &pattern) override
       {
         line() << "VariantPattern\n";
-        child()(pattern.path);
-        std::visit(child(), pattern.payload);
+        child(pattern.path);
+        child(pattern.payload);
       }
 
-      void operator()(const Block &block) const
+      // 块与语句
+      void visit(const BlockExpr &expr) override
+      {
+        visit(expr.body);
+      }
+
+      void visit(const Block &block) const
       {
         line() << "Block\n";
         children(block.statements);
         if (block.tail)
-          section("Tail", *block.tail);
+          section("Tail", block.tail);
       }
 
-      void operator()(const Decl &decl) const
+      void visit(const DeclStmt &decl) override
       {
         line() << (decl.kind == BindingKind::Let ? "Decl let\n" : "Decl var\n");
-        child()(decl.pattern);
+        child(decl.pattern);
         if (decl.annotation)
-          child()(*decl.annotation);
-        child()(decl.initializer);
+          child(decl.annotation);
+        child(decl.initializer);
       }
 
-      void operator()(const AssignStmt &stmt) const
+      void visit(const AssignStmt &stmt) override
       {
-        line() << "Assign " << symbol(stmt.op) << '\n';
-        child()(stmt.target);
-        child()(stmt.value);
+        line() << "Assign " << spelling(stmt.op) << '\n';
+        child(stmt.target);
+        child(stmt.value);
       }
 
-      void operator()(const ExprStmt &stmt) const
+      void visit(const ExprStmt &stmt) override
       {
         line() << "ExprStmt\n";
-        child()(stmt.expression);
+        child(stmt.expression);
       }
 
-      void operator()(const WhileStmt &stmt) const
+      void visit(const WhileStmt &stmt) override
       {
         line() << "While\n";
-        child()(stmt.condition);
-        child()(stmt.body);
+        child(stmt.condition);
+        child(stmt.body);
       }
 
-      void operator()(const LoopStmt &stmt) const
+      void visit(const LoopStmt &stmt) override
       {
         line() << "Loop\n";
-        child()(stmt.body);
+        child(stmt.body);
       }
 
-      void operator()(const ForInStmt &stmt) const
+      void visit(const ForInStmt &stmt) override
       {
         line() << "ForIn\n";
         section("Pattern", stmt.pattern);
         section("Iterable", stmt.iterable);
-        child()(stmt.body);
+        child(stmt.body);
       }
 
-      void operator()(const ReturnStmt &stmt) const
+      void visit(const ReturnStmt &stmt) override
       {
         line() << "Return\n";
         if (stmt.value)
-          child()(*stmt.value);
+          child(stmt.value);
       }
 
-      void operator()(const BreakStmt &) const
+      void visit(const BreakStmt &) override
       {
         line() << "Break\n";
       }
 
-      void operator()(const ContinueStmt &) const
+      void visit(const ContinueStmt &) override
       {
         line() << "Continue\n";
       }
 
-      void operator()(const IntegerLiteral &literal) const
+      // 字面量与名称
+      void visit(const IntegerLiteral &literal) override
       {
         line() << "IntegerLiteral " << literal.value << '\n';
       }
 
-      void operator()(const BoolLiteral &literal) const
+      void visit(const BoolLiteral &literal) override
       {
         line() << "BoolLiteral " << (literal.value ? "true" : "false") << '\n';
       }
 
-      void operator()(const FloatLiteral &literal) const
+      void visit(const FloatLiteral &literal) override
       {
         const auto precision = out.precision(std::numeric_limits<double>::max_digits10);
         line() << "FloatLiteral " << literal.value << '\n';
         out.precision(precision);
       }
 
-      void operator()(const CharLiteral &literal) const
+      void visit(const CharLiteral &literal) override
       {
         const auto flags = out.flags();
         line() << "CharLiteral U+" << std::hex << std::uppercase << static_cast<std::uint32_t>(literal.value) << '\n';
         out.flags(flags);
       }
 
-      void operator()(const StringLiteral &literal) const
+      void visit(const StringLiteral &literal) override
       {
         line() << "StringLiteral \"";
         constexpr char hex[] = "0123456789ABCDEF";
@@ -389,159 +385,167 @@ namespace gibc::ast
         out << "\"\n";
       }
 
-      void operator()(const UnitLiteral &) const
+      void visit(const UnitLiteral &) override
       {
         line() << "UnitLiteral\n";
       }
 
-      void operator()(const Variable &variable) const
+      void visit(const VariableExpr &variable) override
       {
         line() << "Variable " << variable.name << '\n';
       }
 
-      void operator()(const SelfExpr &) const
+      void visit(const SelfExpr &) override
       {
         line() << "Self\n";
       }
 
-      void operator()(const QualifiedPath &path) const
+      void visit(const PathExpr &expr) override
+      {
+        visit(expr.path);
+      }
+
+      void visit(const QualifiedPath &path) const
       {
         line() << "Path " << path.owner.text << "::" << path.member.text << '\n';
       }
 
-      void operator()(const UnaryExpr &expr) const
+      // 运算、调用与访问
+      void visit(const UnaryExpr &expr) override
       {
         line() << "UnaryExpr " << (expr.op == UnaryOp::Neg ? "-" : "!") << '\n';
-        child()(expr.operand);
+        child(expr.operand);
       }
 
-      void operator()(const BinaryExpr &binary) const
+      void visit(const BinaryExpr &binary) override
       {
-        line() << "BinaryExpr " << symbol(binary.op) << '\n';
-        child()(binary.left);
-        child()(binary.right);
+        line() << "BinaryExpr " << spelling(binary.op) << '\n';
+        child(binary.left);
+        child(binary.right);
       }
 
-      void operator()(const RangeExpr &expr) const
+      void visit(const RangeExpr &expr) override
       {
         line() << (expr.inclusive ? "Range ..=\n" : "Range ..\n");
-        child()(expr.start);
-        child()(expr.end);
+        child(expr.start);
+        child(expr.end);
         if (expr.step)
           section("Step", expr.step);
       }
 
-      void operator()(const CastExpr &expr) const
+      void visit(const CastExpr &expr) override
       {
         line() << "Cast\n";
-        child()(expr.operand);
-        child()(expr.target);
+        child(expr.operand);
+        child(expr.target);
       }
 
-      void operator()(const CallExpr &expr) const
+      void visit(const CallExpr &expr) override
       {
         line() << (expr.trailingComma ? "Call (trailing comma)\n" : "Call\n");
-        child()(expr.callee);
+        child(expr.callee);
         children(expr.arguments);
       }
 
-      void operator()(const MemberExpr &expr) const
+      void visit(const MemberExpr &expr) override
       {
         line() << "Member " << expr.member.text << '\n';
-        child()(expr.object);
+        child(expr.object);
       }
 
-      void operator()(const TupleIndexExpr &expr) const
+      void visit(const TupleIndexExpr &expr) override
       {
         line() << "TupleIndex " << expr.index << '\n';
-        child()(expr.object);
+        child(expr.object);
       }
 
-      void operator()(const IndexExpr &expr) const
+      void visit(const IndexExpr &expr) override
       {
         line() << "Index\n";
-        child()(expr.object);
-        child()(expr.index);
+        child(expr.object);
+        child(expr.index);
       }
 
-      void operator()(const TupleExpr &expr) const
+      // 容器与复合值
+      void visit(const TupleExpr &expr) override
       {
         line() << "Tuple\n";
         children(expr.elements);
       }
 
-      void operator()(const ListExpr &expr) const
+      void visit(const ListExpr &expr) override
       {
         line() << "List\n";
         children(expr.elements);
       }
 
-      void operator()(const DictExpr &expr) const
+      void visit(const DictExpr &expr) override
       {
         line() << "Dict\n";
         children(expr.entries);
       }
 
-      void operator()(const DictEntry &entry) const
+      void visit(const DictEntry &entry) const
       {
         line() << "Entry\n";
-        child()(entry.key);
-        child()(entry.value);
+        child(entry.key);
+        child(entry.value);
       }
 
-      void operator()(const RecordExpr &expr) const
+      void visit(const RecordExpr &expr) override
       {
         line() << "Record\n";
         children(expr.fields);
       }
 
-      void operator()(const StructExpr &expr) const
+      void visit(const StructExpr &expr) override
       {
         line() << "StructExpr " << expr.type.text << '\n';
         children(expr.fields);
       }
 
-      void operator()(const FieldInit &field) const
+      void visit(const FieldInit &field) const
       {
         line() << "FieldInit " << field.field.text << '\n';
-        child()(field.value);
+        child(field.value);
       }
 
-      void operator()(const RecordVariantExpr &expr) const
+      void visit(const RecordVariantExpr &expr) override
       {
         line() << "RecordVariant\n";
-        child()(expr.path);
-        child()(expr.payload);
+        child(expr.path);
+        child(expr.payload);
       }
 
-      void operator()(const IfExpr &expr) const
+      // 条件与匹配
+      void visit(const IfExpr &expr) override
       {
         line() << "If\n";
         children(expr.branches);
         if (expr.otherwise)
-          section("Else", expr.otherwise);
+          section("Else", *expr.otherwise);
       }
 
-      void operator()(const IfBranch &branch) const
+      void visit(const IfBranch &branch) const
       {
         line() << "Branch\n";
-        child()(branch.condition);
-        child()(branch.body);
+        child(branch.condition);
+        child(branch.body);
       }
 
-      void operator()(const MatchExpr &expr) const
+      void visit(const MatchExpr &expr) override
       {
         line() << "Match\n";
-        child()(expr.subject);
+        child(expr.subject);
         children(expr.arms);
       }
 
-      void operator()(const MatchArm &arm) const
+      void visit(const MatchArm &arm) const
       {
         line() << "Arm\n";
-        child()(arm.pattern);
+        child(arm.pattern);
         if (arm.guard)
-          section("Guard", *arm.guard);
+          section("Guard", arm.guard);
         section("Result", arm.result);
       }
     };
@@ -550,6 +554,7 @@ namespace gibc::ast
   void print(const Program &program, std::ostream &out)
   {
     out << "Program\n";
-    Printer{out, 0}.children(program.items);
+    Printer printer{out, 0};
+    printer.children(program.items);
   }
 }

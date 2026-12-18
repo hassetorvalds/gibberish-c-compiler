@@ -1,38 +1,12 @@
 #pragma once
 
-#include "common/source.hpp"
+#include "ast/node.hpp"
 
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string>
-#include <variant>
+#include <utility>
 #include <vector>
 
 namespace gibc::ast
 {
-  // 名称解析前 symbol 为空。保留标识符本身的位置，便于精确诊断。
-  using SymbolId = std::size_t;
-
-  struct Name
-  {
-    std::string text;
-    SourceRange range;
-    std::optional<SymbolId> symbol = std::nullopt;
-  };
-
-  struct QualifiedPath
-  {
-    Name owner;
-    Name member;
-    SourceRange range;
-  };
-
-  // 类型标注保留语法结构，供后续名称解析和类型检查使用。
-  struct Type;
-  struct Field;
-
   enum class SimpleType
   {
     I32,
@@ -45,78 +19,96 @@ namespace gibc::ast
     Unit
   };
 
-  struct NamedType
+  struct BuiltinType final : Type
   {
+    explicit BuiltinType(SimpleType kind, SourceRange range = {}) : Type(range), kind(kind)
+    {
+    }
+
+    SimpleType kind;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
+  };
+
+  struct NamedType final : Type
+  {
+    explicit NamedType(Name name) : Type(name.range), name(std::move(name))
+    {
+    }
+
     Name name;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
-  struct ListType
+  struct ListType final : Type
   {
-    std::unique_ptr<Type> element;
+    explicit ListType(TypePtr element, SourceRange range = {}) : Type(range), element(std::move(element))
+    {
+    }
+
+    TypePtr element;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
-  struct DictType
+  struct DictType final : Type
   {
-    std::unique_ptr<Type> key;
-    std::unique_ptr<Type> value;
-  };
+    explicit DictType(TypePtr key, TypePtr value, SourceRange range = {})
+      : Type(range), key(std::move(key)), value(std::move(value))
+    {
+    }
 
-  struct TupleType
-  {
-    std::vector<Type> elements;
-  };
+    TypePtr key;
+    TypePtr value;
 
-  struct RecordType
-  {
-    std::vector<Field> fields;
-  };
-
-  struct Type
-  {
-    std::variant<SimpleType, NamedType, ListType, DictType, TupleType, RecordType> node;
-    SourceRange range;
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
   struct Field
   {
     Name name;
-    Type type;
+    TypePtr type;
     SourceRange range;
   };
 
-  // 整数字面量只存绝对值。-2^63 的绝对值超出 int64_t，负号由外层节点表示。
-  struct IntegerLiteral
+  // 枚举载荷只允许位置字段或具名字段。
+  struct VariantPayloadType : Type
   {
-    std::uint64_t value;
-    SourceRange range;
+    using Type::Type;
   };
 
-  struct FloatLiteral
+  struct TupleType final : VariantPayloadType
   {
-    double value;
-    SourceRange range;
+    using VariantPayloadType::VariantPayloadType;
+    std::vector<TypePtr> elements;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
-  struct BoolLiteral
+  struct RecordType final : VariantPayloadType
   {
-    bool value;
-    SourceRange range;
-  };
+    using VariantPayloadType::VariantPayloadType;
+    std::vector<Field> fields;
 
-  struct CharLiteral
-  {
-    char32_t value;
-    SourceRange range;
-  };
-
-  struct StringLiteral
-  {
-    std::string value; // 解码后的 UTF-8
-    SourceRange range;
-  };
-
-  struct UnitLiteral
-  {
-    SourceRange range;
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 }

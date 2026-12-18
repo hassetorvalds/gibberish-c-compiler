@@ -1,61 +1,130 @@
 #pragma once
 
-#include "ast/types.hpp"
+#include "ast/literal.hpp"
+
+#include <utility>
+#include <vector>
 
 namespace gibc::ast
 {
-  struct Pattern;
-  struct FieldPattern;
-
-  struct Wildcard
+  // 裸名字始终引入新绑定。
+  struct BindingPattern final : Pattern
   {
-    SourceRange range;
+    explicit BindingPattern(Name name) : Pattern(name.range), name(std::move(name))
+    {
+    }
+
+    Name name;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
-  struct NegativePattern
+  struct WildcardPattern final : Pattern
   {
-    std::variant<IntegerLiteral, FloatLiteral> number;
-    SourceRange range;
+    using Pattern::Pattern;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
-  struct TuplePattern
+  struct LiteralPattern final : Pattern
   {
-    std::vector<Pattern> elements;
-    SourceRange range;
+    explicit LiteralPattern(std::unique_ptr<Literal> literal)
+      : Pattern(literal ? literal->range : SourceRange{}), literal(std::move(literal))
+    {
+    }
+
+    std::unique_ptr<Literal> literal;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
-  struct RecordPattern
+  struct NegativePattern final : Pattern
   {
-    std::vector<FieldPattern> fields;
-    SourceRange range;
-  };
+    explicit NegativePattern(std::unique_ptr<NumericLiteral> number, SourceRange range = {})
+      : Pattern(range), number(std::move(number))
+    {
+    }
 
-  struct StructPattern
-  {
-    Name type;
-    std::vector<FieldPattern> fields;
-    SourceRange range;
-  };
+    std::unique_ptr<NumericLiteral> number;
 
-  struct VariantPattern
-  {
-    QualifiedPath path;
-    // E::V() 和 E::V |:| 分别对应空位置模式和空记录模式。
-    std::variant<TuplePattern, RecordPattern> payload;
-    SourceRange range;
-  };
-
-  // 裸名字一律引入绑定。let、var、for-in 和 match 共用这套模式。
-  struct Pattern
-  {
-    std::variant<Wildcard, Name, IntegerLiteral, FloatLiteral, BoolLiteral, CharLiteral, StringLiteral,
-                 NegativePattern, TuplePattern, RecordPattern, StructPattern, VariantPattern> node;
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 
   struct FieldPattern
   {
     Name field;
-    Pattern binding; // 简写 x 展开为 x: x，字段和新绑定分别解析
+    PatternPtr binding; // 简写 x 展开为 x: x，字段和新绑定分别解析
     SourceRange range;
+  };
+
+  // E::V() 与 E::V |:| 分别使用空位置模式和空记录模式。
+  struct VariantPayloadPattern : Pattern
+  {
+    using Pattern::Pattern;
+  };
+
+  struct TuplePattern final : VariantPayloadPattern
+  {
+    using VariantPayloadPattern::VariantPayloadPattern;
+    std::vector<PatternPtr> elements;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
+  };
+
+  struct RecordPattern final : VariantPayloadPattern
+  {
+    using VariantPayloadPattern::VariantPayloadPattern;
+    std::vector<FieldPattern> fields;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
+  };
+
+  struct StructPattern final : Pattern
+  {
+    explicit StructPattern(Name type, SourceRange range = {}) : Pattern(range), type(std::move(type))
+    {
+    }
+
+    Name type;
+    std::vector<FieldPattern> fields;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
+  };
+
+  struct VariantPattern final : Pattern
+  {
+    explicit VariantPattern(QualifiedPath path, std::unique_ptr<VariantPayloadPattern> payload, SourceRange range = {})
+      : Pattern(range), path(std::move(path)), payload(std::move(payload))
+    {
+    }
+
+    QualifiedPath path;
+    std::unique_ptr<VariantPayloadPattern> payload;
+
+    void accept(Visitor &visitor) const override
+    {
+      visitor.visit(*this);
+    }
   };
 }

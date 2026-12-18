@@ -58,32 +58,48 @@ void example()
 
 包含 [ast/ast.hpp](../include/ast/ast.hpp) 即可使用 `gibc::ast` 下的节点。定义覆盖[完整文法](grammar.md)，各阶段可按 [P0](mvp.md) 的范围逐步实现。手工构造成功只说明 AST 能表示对应结构，不能代替语法和语义检查。
 
-| 入口 | 表示方式 |
-| --- | --- |
-| [名称和类型](../include/ast/types.hpp) | `Name` 保留名字、范围和可选符号编号。`Type` 区分基本类型、具名类型、列表、字典、元组和记录 |
-| [模式](../include/ast/pattern.hpp) | `Pattern` 用于声明、迭代和匹配。裸名字绑定使用 `Name`，通配符使用 `Wildcard`，负数模式只允许整数或浮点数 |
-| 顶层 | `Program::items` 按源码顺序保存函数、结构体、枚举和实现块。`FnItem::receiver` 区分方法和普通函数，接收者与普通参数分开 |
-| 语句 | `Stmt` 覆盖声明、赋值、表达式语句、三类循环、返回、跳出与继续。`Decl::annotation` 标注整个模式 |
-| 表达式 | `Expr` 覆盖字面量、变量与限定路径、运算、转换、后缀访问、调用、容器与构造、区间、块、条件和匹配 |
+[Node](../include/ast/node.hpp) 保存左闭右开的源码范围 `range`，提供虚析构函数和只读访问入口 `accept`。按语法位置选择对应的抽象基类，父节点通过 `std::unique_ptr` 独占多态子节点。名字、参数、字段和块等固定结构按值保存。
 
-**P0 迁移**　原来的 `Program::body` 移到 `FnItem::body`。原来的 `Decl::name` 改为 `Decl::pattern`。下例省略实际源码位置，构造 `fn main() { let x = 42; }`。
+| 基类 | 指针 | 用途 |
+| --- | --- | --- |
+| [Item](../include/ast/ast.hpp) | `ItemPtr` | `Program::items` 按源码顺序保存函数、结构体、枚举和实现块。方法的接收者与普通参数分开 |
+| [Stmt](../include/ast/statement.hpp) | `StmtPtr` | `Block::statements` 保存声明、赋值、表达式语句、循环和跳转 |
+| [Expr](../include/ast/expression.hpp) | `ExprPtr` | 表示[字面量](../include/ast/literal.hpp)、变量、运算、调用、容器、块、条件和匹配等 |
+| [Pattern](../include/ast/pattern.hpp) | `PatternPtr` | 用于声明、迭代和匹配。裸名字绑定使用 `BindingPattern`，通配符使用 `WildcardPattern` |
+| [Type](../include/ast/types.hpp) | `TypePtr` | 区分基本类型、具名类型、列表、字典、元组和记录 |
+
+具体节点的类名以所属类别结尾，例如 `DeclStmt`、`VariableExpr` 和 `WildcardPattern`。字面量统一使用 `Literal` 后缀，例如 `IntegerLiteral`。
+
+下面构造 `fn main() { let x = 42; }`，省略实际源码位置。解析时应复制标识符文本和范围，符号编号留给名称解析填写。
 
 ```cpp
-using namespace gibc::ast;
-Decl x{BindingKind::Let, Pattern{Name{"x", {}}}, std::nullopt, Expr{IntegerLiteral{42, {}}}, {}};
-Block body{};
-body.statements.push_back(Stmt{std::move(x)});
-FnItem mainFn{Name{"main", {}}, std::nullopt, {}, std::nullopt, std::move(body), {}};
-Program program{};
-program.items.push_back(Item{std::move(mainFn)});
+#include "ast/ast.hpp"
+
+#include <memory>
+#include <utility>
+
+gibc::ast::Program example()
+{
+  using namespace gibc::ast;
+  Program program{};
+  auto mainFn = std::make_unique<FnItem>(Name{"main", {}});
+  auto x = std::make_unique<BindingPattern>(Name{"x", {}});
+  auto value = std::make_unique<IntegerLiteral>(42);
+  mainFn->body.statements.push_back(
+    std::make_unique<DeclStmt>(BindingKind::Let, std::move(x), std::move(value)));
+  program.items.push_back(std::move(mainFn));
+  return program;
+}
 ```
 
-**所有权与位置**　按值构造节点并移动进父节点或有序列表。直接递归的边用 `std::unique_ptr`，例如 `Expr` 中的块和二元运算的操作数。仅区间步长与 `else` 的指针可为空。`Block::tail` 是可选值。带分号的表达式放入 `ExprStmt`，块末尾取值的表达式单独保存在 `tail`。具体节点使用左闭右开的 `SourceRange`。解析时复制标识符文本和范围，符号编号留给名称解析填写。
+**可选节点**　`DeclStmt::annotation` 标注整个模式。它与 `FnItem::returnType`、`Block::tail`、`ReturnStmt::value`、`RangeExpr::step` 和 `MatchArm::guard` 都允许为空。带分号的表达式放入 `ExprStmt`，块末尾取值的表达式单独保存在 `tail`。
+
+**遍历**　通过 `node.accept(visitor)` 调用具体节点对应的 `visit` 重载。新增具体节点时，在 [Visitor](../include/ast/visitor.hpp) 中声明对应的重载，并在[打印器](../src/ast/printer.cpp)等访问者中实现它。
 
 **构造约定**
 
-- 整数保存无符号幅值。负号在表达式中使用 `UnaryExpr`，在模式中使用 `NegativePattern`，目标类型的边界检查要考虑负号。字符和字符串分别保存解码后的 Unicode 标量和 UTF-8 文本。
-- 字段简写展开成同名的字段与变量或绑定。普通路径使用 `Variable`，双段路径使用 `QualifiedPath`。调用、方法调用和位置变体构造共用 `CallExpr`，保留 `trailingComma` 供名称解析后检查单字段位置变体。
+- 整数保存无符号幅值。负号在表达式中使用 `UnaryExpr`，在模式中使用 `NegativePattern`。后者只接收 `NumericLiteral`，即整数或浮点数字面量。目标类型的边界检查要考虑负号。字符和字符串分别保存解码后的 Unicode 标量和 UTF-8 文本。
+- 字段简写展开成同名的字段与变量或绑定。普通变量使用 `VariableExpr`，双段路径表达式使用 `PathExpr` 保存 `QualifiedPath`。调用、方法调用和位置变体构造共用 `CallExpr`，保留 `trailingComma` 供名称解析后检查单字段位置变体。
 - 分组括号通过树形结构体现。`()` 用单元节点，`(x,)` 用单元素元组。零字段位置变体的载荷为空元组，空记录变体的载荷为空记录。两者在声明和模式中也分别保留。
 - `IfExpr::branches` 首项是 `if`，随后依次为 `elif`。缺少 `else` 时 `otherwise` 为空。`MatchExpr` 单独保存被匹配的表达式，每个分支独立保存模式、可选守卫与结果。
 
@@ -106,7 +122,7 @@ program.items.push_back(Item{std::move(mainFn)});
 | [lexer](../src/lexer/) | `trivia.cpp`、`identifier.cpp`、`operator.cpp` | 跳过空白与行注释，识别名称、保留字、布尔值、通配符、运算符与分隔符 |
 | [lexer](../src/lexer/) | `number.cpp`、`literal.cpp` | 扫描数字与元组位置，检查字符、字符串和转义 |
 | [parser](../src/parser/) | `parser.hpp`、`parser.cpp`、`statement.cpp`、`expression.cpp` | 解析程序结构、语句和表达式，构建 AST |
-| [ast](../include/ast/) | `types.hpp`、`pattern.hpp`、`ast.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
+| [ast](../include/ast/) | `ast.hpp`、`node.hpp`、`visitor.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查语义约束 |
 | [ir](../src/ir/) | `ir.hpp`、`generator.hpp/.cpp`、`statement.cpp`、`expression.cpp`、`printer.hpp/.cpp` | 定义中间表示，分配临时变量和标签，生成并打印指令 |
 
