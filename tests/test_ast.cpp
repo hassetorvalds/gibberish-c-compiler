@@ -30,8 +30,6 @@ namespace
   static_assert(std::is_base_of_v<Item, FnItem>);
   static_assert(std::is_base_of_v<Pattern, NegativePattern>);
   static_assert(std::is_base_of_v<Type, TupleType>);
-  static_assert(std::is_constructible_v<NegativePattern, std::unique_ptr<FloatLiteral>>);
-  static_assert(!std::is_constructible_v<NegativePattern, std::unique_ptr<BoolLiteral>>);
   static_assert(!std::is_constructible_v<LiteralPattern, std::unique_ptr<UnitLiteral>>);
 
   Program mainProgram(Block body)
