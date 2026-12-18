@@ -192,7 +192,7 @@ namespace gibc::parser
       result->range = stream.rangeFrom(start);
       return result;
     }
-    return std::make_unique<VariableExpr>(std::move(id.text), id.range);
+    return std::make_unique<VariableExpr>(std::move(id));
   }
 
   ExprPtr Parser::parentheses()
@@ -224,7 +224,7 @@ namespace gibc::parser
     {
       const auto start = stream.position();
       auto field = name();
-      auto value = stream.match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
+      auto value = stream.match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field);
       result.push_back({std::move(field), std::move(value), stream.rangeFrom(start)});
     }
     return result;

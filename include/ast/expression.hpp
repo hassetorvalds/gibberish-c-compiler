@@ -18,12 +18,11 @@ namespace gibc::ast
 
   struct VariableExpr final : Expr
   {
-    explicit VariableExpr(std::string name, SourceRange range = {}) : Expr(range), name(std::move(name))
+    explicit VariableExpr(Name name) : Expr(name.range), name(std::move(name))
     {
     }
 
-    std::string name;
-    std::optional<SymbolId> symbol;
+    Name name;
 
     void accept(Visitor &visitor) const override
     {

@@ -98,7 +98,7 @@ gibc::ast::Program example()
 **构造约定**
 
 - 整数保存无符号幅值。负号在表达式中使用 `UnaryExpr`，在模式中使用 `NegativePattern`。后者只接收 `NumericLiteral`，即整数或浮点数字面量。目标类型的边界检查要考虑负号。字符和字符串分别保存解码后的 Unicode 标量和 UTF-8 文本。
-- 字段简写展开成同名的字段与变量或绑定。普通变量使用 `VariableExpr`，双段路径表达式使用 `PathExpr` 保存 `QualifiedPath`。调用、方法调用和位置变体构造共用 `CallExpr`，保留 `trailingComma` 供名称解析后检查单字段位置变体。
+- 字段简写展开成同名的字段与变量或绑定。普通变量使用 `VariableExpr(Name)`，以 `Name` 保存名字、标识符范围和符号编号；表达式自身的范围可包含外层分组括号。双段路径表达式使用 `PathExpr` 保存 `QualifiedPath`。调用、方法调用和位置变体构造共用 `CallExpr`，保留 `trailingComma` 供名称解析后检查单字段位置变体。
 - 分组括号通过树形结构体现。`()` 用单元节点，`(x,)` 用单元素元组。零字段位置变体的载荷为空元组，空记录变体的载荷为空记录。两者在声明和模式中也分别保留。
 - `IfExpr::branches` 首项是 `if`，随后依次为 `elif`。缺少 `else` 时 `otherwise` 为空。`MatchExpr` 单独保存被匹配的表达式，每个分支独立保存模式、可选守卫与结果。
 
@@ -125,7 +125,7 @@ gibc::semantic::analyze(program);
 
 名字从当前作用域逐层向外查找，同层不得重复声明。先检查初始化式，再登记新绑定，因此 `let x = x;` 不能引用它自己。作用域退出后不复用符号编号，符号引用和指针不能在其所属作用域退出后继续使用。
 
-分析成功后，函数名与绑定名的 `Name::symbol` 保存声明编号，`VariableExpr::symbol` 指向相应声明，`Expr::inferredType` 保存表达式的静态类型。后续阶段只消费成功分析的 AST。分析失败时已写入的部分结果不保证完整。
+分析成功后，函数名与绑定名的 `Name::symbol` 保存声明编号，变量引用的 `VariableExpr::name.symbol` 指向相应声明，`Expr::inferredType` 保存表达式的静态类型。后续阶段只消费成功分析的 AST。分析失败时已写入的部分结果不保证完整。
 
 ### LLVM IR 生成
 

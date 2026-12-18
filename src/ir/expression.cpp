@@ -31,7 +31,7 @@ namespace gibc::ir
     if (const auto *variable = dynamic_cast<const ast::VariableExpr *>(&expr))
     {
       const auto value = "%v." + std::to_string(nextId++);
-      body << "  " << value << " = load i32, ptr " << slotName(variable->symbol.value()) << '\n';
+      body << "  " << value << " = load i32, ptr " << slotName(variable->name.symbol.value()) << '\n';
       return value;
     }
     if (const auto *binary = dynamic_cast<const ast::BinaryExpr *>(&expr))

@@ -385,7 +385,7 @@ namespace gibc::ast
 
       void visit(const VariableExpr &variable) override
       {
-        line() << "Variable " << variable.name << '\n';
+        line() << "Variable " << variable.name.text << '\n';
       }
 
       void visit(const SelfExpr &) override

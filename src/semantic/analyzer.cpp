@@ -80,12 +80,13 @@ namespace gibc::semantic
 
     SimpleType Analyzer::resolveVariable(VariableExpr &variable) const
     {
-      const auto *symbol = symbols.lookup(variable.name);
+      auto &name = variable.name;
+      const auto *symbol = symbols.lookup(name.text);
       if (!symbol)
-        fail(variable.range, "undeclared name '" + variable.name + "'");
+        fail(variable.range, "undeclared name '" + name.text + "'");
       if (symbol->kind != SymbolKind::Local)
-        fail(variable.range, "'" + variable.name + "' is not a local variable");
-      variable.symbol = symbol->id;
+        fail(variable.range, "'" + name.text + "' is not a local variable");
+      name.symbol = symbol->id;
       return symbol->type;
     }
 
