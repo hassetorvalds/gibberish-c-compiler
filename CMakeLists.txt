@@ -16,6 +16,9 @@ add_subdirectory(lib)
 
 add_library(gibc_core STATIC
     src/driver.cpp
+    src/ir/generator.cpp
+    src/ir/statement.cpp
+    src/ir/expression.cpp
     src/ast/printer.cpp
     src/semantic/analyzer.cpp
     src/semantic/symbol_table.cpp

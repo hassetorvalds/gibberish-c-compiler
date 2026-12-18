@@ -4,7 +4,7 @@
 
 GibCC 直接生成标准 LLVM IR 文本（`.ll`）。名称绑定、类型检查和语言语义的展开由 GibCC 负责，优化与机器码生成交给 LLVM，最后链接 Gibberish 运行时生成可执行程序。不维护另一套自定义指令集或 IR 解释器。
 
-本文是待实现的生成约定；当前 CLI 仍只提供 Token 和 AST 输出。第一阶段输出 `.ll`，通过外部工具校验和编译，GibCC 本身不链接 LLVM 库。本项目以 LLVM/Clang 19.1.x 为初始验证基线，使用 `ptr` 不透明指针；升级工具链时重新验证输出。
+当前 `--ir` 支持 [M1.1](mvp.md) 的局部整数绑定和加减乘，后续里程碑按本文约定扩展。生成的 `.ll` 通过外部工具校验和编译，GibCC 本身不链接 LLVM 库。本项目以 LLVM/Clang 19.1.x 为初始验证基线，使用 `ptr` 不透明指针；升级工具链时重新验证输出。
 
 ## 类型与表示
 
@@ -83,8 +83,8 @@ clang --target=x86_64-w64-windows-gnu -O0 program.ll runtime.c -o program.exe
 clang --target=x86_64-w64-windows-gnu -O2 program.opt.ll runtime.c -o program-opt.exe
 ```
 
-两个程序都应输出 `10` 并正常退出。这些命令验证手写示例和 LLVM 工具链，不表示 GibCC 已实现代码生成。需要分开生成目标文件时，可使用 `llc -filetype=obj`，再交给同一目标的 Clang 驱动链接。
+两个程序都应输出 `10` 并正常退出。这些命令验证手写的循环与函数调用示例，超出当前 M1.1 的生成范围。需要分开生成目标文件时，可使用 `llc -filetype=obj`，再交给同一目标的 Clang 驱动链接。
 
-后续 `--ir` 计划输出完整 LLVM 模块，诊断写入标准错误，失败时不发布残缺模块。先在内存输出流完成生成，再交给 CLI 输出即可；不需要额外定义自有 `Program` 和打印层。Verifier 检查 LLVM 结构与类型正确性，语言结果仍需通过执行里程碑程序验证，不能比较固定临时变量名称或优化后的指令排版。
+`--ir` 在内存中生成完整模块再交给 CLI 输出，诊断写入标准错误，编译失败时不发布残缺模块。Verifier 检查 LLVM 结构与类型正确性，语言结果仍需通过执行里程碑程序验证，不能比较固定临时变量名称或优化后的指令排版。
 
 规范参考：[LLVM 19.1 LangRef](https://releases.llvm.org/19.1.0/docs/LangRef.html)、[不透明指针](https://releases.llvm.org/19.1.0/docs/OpaquePointers.html)、[可变变量与 mem2reg](https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl07.html)。

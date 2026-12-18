@@ -9,7 +9,8 @@ namespace gibc::driver
   {
     Tokens,
     Ast,
-    Check
+    Check,
+    Ir
   };
 
   struct Options

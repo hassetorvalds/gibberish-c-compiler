@@ -4,9 +4,9 @@
 
 ## 当前实现
 
-GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译器的 C++ 命名空间。[构建配置](../CMakeLists.txt)将编译驱动、词法器、解析器、语义分析器、诊断及 Token 和 AST 打印器编入 `gibc_core`。
+GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译器的 C++ 命名空间。[构建配置](../CMakeLists.txt)将编译驱动、词法器、解析器、语义分析器、LLVM IR 生成器、诊断及 Token 和 AST 打印器编入 `gibc_core`。
 
-[命令行入口](../src/main.cpp)通过 [CLI11 2.7.2](../lib/CLI11/README.md) 读取一个源文件路径。默认模式 `--tokens` 只做词法分析，`--ast` 继续解析并打印语法树，`--check` 继续执行 [M1.1 语义检查](#语义分析)。三种模式互斥。示例使用 `.gib` 扩展名，命令行不限制文件后缀。运行 `gibc --help` 可查看参数。
+[命令行入口](../src/main.cpp)通过 [CLI11 2.7.2](../lib/CLI11/README.md) 读取一个源文件路径。默认模式 `--tokens` 只做词法分析，`--ast` 继续解析并打印语法树，`--check` 继续执行 [M1.1 语义检查](#语义分析)，`--ir` 通过检查后输出 LLVM IR。四种模式互斥。示例使用 `.gib` 扩展名，命令行不限制文件后缀。运行 `gibc --help` 可查看参数。
 
 `main` 只负责参数解析，把输出选项表映射为 `driver::Options`。CLI 的输出选项组最多允许选择一种模式；新增模式时扩展 `driver::Output`、选项表和驱动中的编译分派。[编译驱动](../include/driver.hpp)负责源码读取、执行所需阶段和统一诊断，`run(options, out, errors)` 接收输出流并返回退出码，不依赖 CLI11 或全局标准流。仅打印 Token 时不进入解析阶段；各阶段完成后才调用对应打印器。
 
@@ -125,9 +125,15 @@ gibc::semantic::analyze(program);
 
 分析成功后，函数名与绑定名的 `Name::symbol` 保存声明编号，`VariableExpr::symbol` 指向相应声明，`Expr::inferredType` 保存表达式的静态类型。后续阶段只消费成功分析的 AST。分析失败时已写入的部分结果不保证完整。
 
+### LLVM IR 生成
+
+`gibc --ir examples/m1.1.gib > m1.ll` 在语义检查成功后调用 [ir::generate(program, out)](../include/ir/generator.hpp)。生成器读取 AST 中的符号编号和表达式类型，先在内存中构建完整模块，再写入输出流。诊断只写入标准错误流。
+
+[FunctionEmitter](../src/ir/generator_impl.hpp) 分开收集入口栈槽和按执行顺序生成的指令。变量读写共用按符号编号命名的栈槽，临时值和基本块编号在函数内分配。二元运算先求左侧再求右侧，成功时进入下一基本块，溢出时跳转到函数内共享的错误块。工具链命令见[验收说明](ir.md#工具链与验收)。
+
 ### 模块分工
 
-公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析已支持 M1.1，LLVM IR 生成仍待实现。IR 模块预留 `generate(program, out)` 入口，直接写出 `.ll` 文本；第一阶段通过外部 LLVM 工具校验、优化和编译，当前构建不依赖 LLVM 库。
+公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析和 LLVM IR 生成均支持 M1.1。通过外部 LLVM 工具校验、优化和编译，构建 GibCC 不依赖 LLVM 库。
 
 `utils` 提供跨模块使用的类型和函数，不依赖 Lexer、Parser 或 AST。词法器和解析器共用 `decodeUtf8` 与 `decodeEscape`，分别负责跟踪源码位置和构造字面量。两个打印器共用 `writeEscaped`，由调用方选择输出风格。Token 保留原文中的引号和反斜杠，AST 则转义解码后的双引号和反斜杠，并用十六进制显示控制字符。
 
@@ -151,7 +157,7 @@ gibc::semantic::analyze(program);
 | [parser](../src/parser/) | `parser_literal.cpp`、`parser_pattern.cpp` | 解码字面量和元组下标，解析模式 |
 | [ast](../include/ast/) | `ast.hpp`、`node.hpp`、`visitor.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查入口签名和整数表达式类型 |
-| [ir](../src/ir/) | [generator.hpp](../include/ir/generator.hpp)、`generator.cpp`、`statement.cpp`、`expression.cpp` | 预留 LLVM IR 文本生成，负责类型映射、基本块、指令及运行时调用 |
+| [ir](../src/ir/) | [generator.hpp](../include/ir/generator.hpp)、`generator.cpp`、`statement.cpp`、`expression.cpp` | 生成 LLVM IR 文本，管理栈槽、基本块、溢出检查和平台入口 |
 
 ### 构建与运行
 
@@ -165,6 +171,7 @@ cmake --build build --config Debug
 ./build/Debug/gibc.exe --tokens examples/m1.1.gib
 ./build/Debug/gibc.exe --ast examples/m1.1.gib
 ./build/Debug/gibc.exe --check examples/m1.1.gib
+./build/Debug/gibc.exe --ir examples/m1.1.gib > m1.ll
 ```
 
 ## 实现顺序
@@ -172,7 +179,7 @@ cmake --build build --config Debug
 1. 已按[词法规则](grammar.md#词法)实现 Token 和扫描器。Gibberish 只支持 `//` 行注释，`/*` 和 `*/` 中的符号分别按运算符扫描。
 2. 已用递归下降解析器构建 AST，支持 [P0](mvp.md) 和[里程碑示例](../examples/)。
 3. 已实现 M1.1 的名称绑定和类型检查。后续按[语言指南](language.md)扩展类型检查并加入可变性检查。检查声明和迭代循环的模式是否一定匹配，`match` 不做穷尽性检查。
-4. 按[翻译规则](lowering.md)直接生成 [LLVM IR](ir.md)，从 `m1.1.gib` 开始逐步支持里程碑。先用 `llvm-as` 和 verifier 检查模块，再用 `mem2reg` 提升局部栈槽。
+4. 已按[翻译规则](lowering.md)为 `m1.1.gib` 直接生成 [LLVM IR](ir.md)。先用 `llvm-as` 和 verifier 检查模块，再用 `mem2reg` 提升局部栈槽。
 5. 用 LLVM/Clang 编译并链接运行时，执行对应示例。先验证整数算术和溢出，再逐步加入控制流、函数、字符串及容器；保持优化前后的语言行为一致。工具链命令见[验收说明](ir.md#工具链与验收)。
 
 ## 待定设计

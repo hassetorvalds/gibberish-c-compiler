@@ -1,6 +1,7 @@
 #include "driver.hpp"
 
 #include "ast/printer.hpp"
+#include "ir/generator.hpp"
 #include "lexer/lexer.hpp"
 #include "lexer/printer.hpp"
 #include "parser/parser.hpp"
@@ -39,9 +40,12 @@ namespace gibc::driver
         ast::print(parser::parse(tokens), out);
         break;
       case Output::Check:
+      case Output::Ir:
       {
         auto program = parser::parse(tokens);
         semantic::analyze(program);
+        if (output == Output::Ir)
+          ir::generate(program, out);
         break;
       }
       }

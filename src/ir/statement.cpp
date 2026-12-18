@@ -1,5 +1,26 @@
-#include "ir/generator.hpp"
+#include "generator_impl.hpp"
 
-// TODO 生成 LLVM load、store、br 和 ret，每个基本块以终结指令结束。
-// 用目标栈记录最内层循环的 break、continue 目标和退出时需要结束的遍历。
-// continue 在 while 中跳到条件，在 loop 中回到循环头，在 for-in 中推进迭代。
+#include <stdexcept>
+
+namespace gibc::ir
+{
+  std::string FunctionEmitter::slotName(ast::SymbolId id)
+  {
+    return "%slot." + std::to_string(id);
+  }
+
+  void FunctionEmitter::statement(const ast::Stmt &stmt)
+  {
+    const auto *decl = dynamic_cast<const ast::DeclStmt *>(&stmt);
+    if (!decl || decl->kind != ast::BindingKind::Let)
+      throw std::logic_error("unsupported statement in IR generation");
+    const auto *binding = dynamic_cast<const ast::BindingPattern *>(decl->pattern.get());
+    if (!binding)
+      throw std::logic_error("expected a single binding in IR generation");
+
+    const auto slot = slotName(binding->name.symbol.value());
+    const auto value = expression(*decl->initializer);
+    slots << "  " << slot << " = alloca i32\n";
+    body << "  store i32 " << value << ", ptr " << slot << '\n';
+  }
+}

@@ -6,6 +6,6 @@
 
 namespace gibc::ir
 {
-  // 预留 LLVM IR 文本生成入口。输入须已完成名称绑定和类型检查。
+  // 输入须通过语义分析。完整生成 LLVM IR 模块后再写入输出流。
   void generate(const ast::Program &program, std::ostream &out);
 }
