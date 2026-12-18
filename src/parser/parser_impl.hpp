@@ -28,6 +28,29 @@ namespace gibc::parser
     bool trailing = false;
   };
 
+  enum class Precedence
+  {
+    Lowest,
+    LogicalOr,
+    LogicalAnd,
+    Comparison,
+    Additive,
+    Multiplicative
+  };
+
+  enum class Semicolon
+  {
+    Required,
+    Optional
+  };
+
+  // 只有独立的块、if 和 match 可以省略分号。分组和运算会构成新的表达式。
+  struct ParsedExpr
+  {
+    ast::ExprPtr node;
+    Semicolon semicolon = Semicolon::Required;
+  };
+
   class Parser
   {
   public:
@@ -43,7 +66,6 @@ namespace gibc::parser
 
     ast::Name name();
     ast::QualifiedPath path(ast::Name owner);
-
     CommaList fields(T close);
 
     enum class FunctionScope
@@ -74,23 +96,25 @@ namespace gibc::parser
     ast::Block block();
     ast::Block blockBody(SourceLocation start, ast::Block result = {});
     ast::StmtPtr keywordStatement();
-    void finishExpression(ast::Block &body, T first, ast::ExprPtr expr);
+    void finishExpression(ast::Block &body, ParsedExpr head);
+    ParsedExpr braceExpression();
+    ast::ExprPtr dictionary(SourceLocation start, ast::ExprPtr first);
 
     // 控制流头部的左花括号属于后面的块，括号内部恢复正常表达式规则。
-    enum class Context
+    enum class ExprContext
     {
       Normal,
       Header
     };
-    ast::ExprPtr expression(Context context = Context::Normal);
-    ast::ExprPtr rangeSuffix(ast::ExprPtr start, Context context);
-    ast::ExprPtr binary(Context context, int minimum = 1);
-    ast::ExprPtr unary(Context context);
-    ast::ExprPtr postfix(Context context);
-    ast::ExprPtr primary(Context context);
+    ast::ExprPtr expression(ExprContext context = ExprContext::Normal);
+    ParsedExpr rangeSuffix(ParsedExpr start, ExprContext context);
+    ParsedExpr binary(ExprContext context, Precedence parent = Precedence::Lowest);
+    ParsedExpr unary(ExprContext context);
+    ParsedExpr postfix(ExprContext context);
+    ParsedExpr primary(ExprContext context);
+    ast::ExprPtr namedExpression(ExprContext context);
     ast::ExprPtr parentheses();
-    ast::ExprPtr braceExpression();
-    ast::ExprPtr dictionary(SourceLocation start, ast::ExprPtr first);
+    ast::ExprPtr listExpression();
     ast::ExprPtr ifExpression();
     ast::ExprPtr matchExpression();
     std::vector<ast::FieldInit> initializers(T close);

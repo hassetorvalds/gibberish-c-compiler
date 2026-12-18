@@ -23,8 +23,10 @@ add_library(gibc_core STATIC
     src/parser/parser.cpp
     src/parser/item.cpp
     src/parser/type.cpp
+    src/parser/block.cpp
     src/parser/statement.cpp
     src/parser/expression.cpp
+    src/parser/primary.cpp
     src/parser/literal.cpp
     src/parser/pattern.cpp
     src/lexer/printer.cpp

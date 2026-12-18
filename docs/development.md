@@ -63,6 +63,16 @@ void example()
 
 [Diagnostic](../include/utils/diagnostic.hpp) 通过 `stage`、`location` 和 `what()` 分别提供编译阶段、源码位置和错误原因。命令行捕获首个诊断，用 [formatDiagnostic(error, path)](../src/utils/diagnostic.cpp) 生成完整消息，例如 `demo.gib: Parser error: expected SEMICOLON, got END_OF_FILE at 1:10`。
 
+### 语法分析
+
+[Parser](../src/parser/parser_impl.hpp) 按[文法](grammar.md)递归下降。每条规则消费自己的结束符。逗号列表由 `CommaList::next()` 消费逗号和结束符，循环体只读取一个元素。调用表达式在循环结束后读取 `trailingComma()`，供名称解析判断单字段位置变体的实参写法。
+
+[表达式](../src/parser/expression.cpp)按优先级解析二元运算。右操作数只吸收优先级更高的运算，同级运算留给当前层从左向右处理。比较和区间各自禁止连续使用。控制流头部使用 `ExprContext::Header`，把紧跟名字的左花括号留给后面的块。括号内部恢复普通表达式规则。
+
+[块和字典](../src/parser/block.cpp)共用左花括号。表达式位置的 `{:}` 表示空字典。首个 `OrExpr` 后紧跟冒号时，它是字典的第一个键。否则继续解析区间、赋值或块尾表达式。例如 `{ 0..10:2 }` 中的冒号引出步长。
+
+`ParsedExpr` 在解析期间记录表达式独立成句时能否省略分号。独立的块、`if` 和 `match` 可以省略分号，分组、调用和运算会形成新的表达式。换行本身不结束表达式。例如 `if c { return 0; } -1` 会解析为减法，要让 `-1` 成为块尾表达式，应写成 `if c { return 0; }; -1`。
+
 ### AST 数据结构
 
 包含 [ast/ast.hpp](../include/ast/ast.hpp) 即可使用 `gibc::ast` 下的节点。定义覆盖[完整文法](grammar.md)，各阶段可按 [P0](mvp.md) 的范围逐步实现。手工构造成功只说明 AST 能表示对应结构，不能代替语法和语义检查。
@@ -132,15 +142,17 @@ gibc::ast::Program example()
 | [utils](../src/utils/) | [diagnostic.hpp](../include/utils/diagnostic.hpp)、[diagnostic.cpp](../src/utils/diagnostic.cpp) | 保存错误信息，按需格式化 |
 | [utils](../src/utils/) | [utf8.hpp](../include/utils/utf8.hpp)、[utf8.cpp](../src/utils/utf8.cpp) | 校验 Unicode 标量，解码和编码 UTF-8 |
 | [utils](../src/utils/) | [escape.hpp](../include/utils/escape.hpp)、[escape.cpp](../src/utils/escape.cpp) | 解码字面量转义，按打印风格转义文本 |
-| [parser](../src/parser/) | `token_stream.hpp/.cpp` | Token 前瞻、匹配与消费 |
 | [lexer](../src/lexer/) | [token.hpp](../include/lexer/token.hpp)、`token.cpp` | 定义 Token，提供类型名称和固定拼写查找 |
 | [lexer](../src/lexer/) | [lexer.hpp](../include/lexer/lexer.hpp)、`lexer.cpp` | 跳过空白和行注释，识别名称与符号，分派扫描规则并构造 Token |
 | [lexer](../src/lexer/) | [cursor.hpp](../include/lexer/cursor.hpp)、`cursor.cpp` | 持有源码，按字节前瞻，按 Unicode 标量前进，提供源码切片 |
 | [lexer](../src/lexer/) | `number.cpp`、`literal.cpp` | 扫描数字与元组位置，检查字符、字符串和转义 |
 | [lexer](../src/lexer/) | `printer.hpp/.cpp` | 排版 Token 表格，转义原文中的控制字符 |
+| [parser](../src/parser/) | `token_stream.hpp/.cpp` | Token 前瞻、匹配与消费 |
 | [parser](../src/parser/) | `parser.hpp`、`parser_impl.hpp`、`parser.cpp` | 提供解析入口，读取名称、路径和逗号分隔的列表 |
 | [parser](../src/parser/) | `item.cpp`、`type.cpp` | 解析顶层项、方法、类型和变体载荷 |
-| [parser](../src/parser/) | `statement.cpp`、`expression.cpp`、`literal.cpp`、`pattern.cpp` | 解析块、语句、表达式和模式，解码字面量 |
+| [parser](../src/parser/) | `block.cpp`、`statement.cpp` | 区分块与字典，解析语句和块尾表达式 |
+| [parser](../src/parser/) | `expression.cpp`、`primary.cpp` | 解析运算、后缀和基本表达式 |
+| [parser](../src/parser/) | `literal.cpp`、`pattern.cpp` | 解码字面量和元组下标，解析模式 |
 | [ast](../include/ast/) | `ast.hpp`、`node.hpp`、`visitor.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查语义约束 |
 | [ir](../src/ir/) | `ir.hpp`、`generator.hpp/.cpp`、`statement.cpp`、`expression.cpp`、`printer.hpp/.cpp` | 定义中间表示，分配临时变量和标签，生成并打印指令 |
