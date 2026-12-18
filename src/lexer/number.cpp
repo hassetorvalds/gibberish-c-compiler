@@ -27,9 +27,9 @@ namespace gibc
     };
 
     if (peek() == '_')
-      fail(cursor, "invalid digit separator");
+      fail("invalid digit separator");
     if (!valid(peek()))
-      fail(cursor, hexadecimal ? "expected hexadecimal digit" : "expected decimal digit");
+      fail(hexadecimal ? "expected hexadecimal digit" : "expected decimal digit");
 
     while (valid(peek()))
     {
@@ -37,7 +37,7 @@ namespace gibc
       if (peek() == '_')
       {
         if (!valid(peek(1)))
-          fail(cursor, "invalid digit separator");
+          fail("invalid digit separator");
         advance();
       }
     }
@@ -48,7 +48,7 @@ namespace gibc
     while (isDigit(peek()))
       advance();
     if (isIdentifierStart(peek()))
-      fail(cursor, "invalid tuple index");
+      fail("invalid tuple index");
     return TokenType::TUPLE_INDEX;
   }
 
@@ -68,7 +68,7 @@ namespace gibc
       if (peek() == '.' && peek(1) == '_' && isDigit(peek(2)))
       {
         advance();
-        fail(cursor, "invalid digit separator");
+        fail("invalid digit separator");
       }
       if (peek() == '.' && isDigit(peek(1)))
       {
@@ -87,7 +87,7 @@ namespace gibc
     }
 
     if (isIdentifierStart(peek()))
-      fail(cursor, "invalid numeric suffix");
+      fail("invalid numeric suffix");
     return type;
   }
 }

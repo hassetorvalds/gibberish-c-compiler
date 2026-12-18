@@ -31,6 +31,7 @@ namespace gibc
     char peek(std::size_t ahead = 0) const;
     void advance();
     std::size_t utf8Width() const;
+    [[noreturn]] void fail(std::string_view message) const;
     [[noreturn]] static void fail(SourceLocation position, std::string_view message);
 
     static bool isIdentifierStart(char c);

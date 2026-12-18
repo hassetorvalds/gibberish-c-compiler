@@ -1,4 +1,4 @@
-#include "common/diagnostic.hpp"
+#include "utils/diagnostic.hpp"
 #include "lexer/lexer.hpp"
 #include "parser/parser.hpp"
 

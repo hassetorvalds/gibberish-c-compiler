@@ -3,6 +3,7 @@
 #include "lexer/token.hpp"
 
 #include <deque>
+#include <string_view>
 #include <vector>
 
 namespace gibc::parser
@@ -22,6 +23,11 @@ namespace gibc::parser
     const Token &expect(TokenType type);
     void expectTypeClose();
     SourceLocation previousEnd() const;
+
+  protected:
+    [[noreturn]] void expected(std::string_view what) const;
+    [[noreturn]] void fail(std::string_view message) const;
+    [[noreturn]] static void fail(SourceLocation position, std::string_view message);
 
   private:
     const std::vector<Token> &tokens;

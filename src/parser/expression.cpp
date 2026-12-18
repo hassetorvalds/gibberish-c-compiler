@@ -1,7 +1,5 @@
 #include "parser_impl.hpp"
 
-#include "common/diagnostic.hpp"
-
 namespace gibc::parser
 {
   using namespace ast;
@@ -67,7 +65,7 @@ namespace gibc::parser
     if (match(T::COLON))
       range->step = binary(context);
     if (check(T::RANGE) || check(T::RANGE_INCLUSIVE))
-      throw Diagnostic(Stage::Parser, peek().range.begin, "range operators cannot be chained");
+      fail("range operators cannot be chained");
     range->range = rangeFrom(begin);
     return range;
   }
@@ -88,7 +86,7 @@ namespace gibc::parser
       {
         const auto next = binaryOp(peek().type);
         if (next && next->precedence == comparison)
-          throw Diagnostic(Stage::Parser, peek().range.begin, "comparison operators cannot be chained");
+          fail("comparison operators cannot be chained");
       }
     }
     return left;

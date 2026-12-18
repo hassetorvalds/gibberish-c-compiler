@@ -1,10 +1,10 @@
+#include "utils/diagnostic.hpp"
 #include "lexer/lexer.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <iostream>
-#include <stdexcept>
 #include <string>
 
 using nlohmann::json;
@@ -43,9 +43,9 @@ int main(int argc, char **argv)
         }
       }
     }
-    catch (const std::runtime_error &error)
+    catch (const gibc::Diagnostic &error)
     {
-      actual = error.what();
+      actual = {error.what(), error.location.line, error.location.column};
     }
 
     if (actual != test.at("expected"))

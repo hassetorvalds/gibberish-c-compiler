@@ -1,10 +1,11 @@
-#include "common/diagnostic.hpp"
+#include "utils/diagnostic.hpp"
 #include "lexer/lexer.hpp"
 #include "parser/token_stream.hpp"
 
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 namespace
 {
@@ -53,7 +54,9 @@ namespace
     {
       require(error.stage == Stage::Parser, "parser stage");
       checkPosition(error.location, 10, 2, 1);
-      require(error.format("a.gib") == "a.gib: Parser error: expected SEMICOLON, got RBRACE at 2:1", "parser message");
+      require(std::string_view(error.what()) == "expected SEMICOLON, got RBRACE", "parser reason");
+      require(formatDiagnostic(error, "a.gib") == "a.gib: Parser error: expected SEMICOLON, got RBRACE at 2:1",
+              "parser message");
     }
     require(stream.peek(std::numeric_limits<std::size_t>::max()).type == TokenType::END_OF_FILE, "large lookahead");
     stream.expect(TokenType::RBRACE);
@@ -107,7 +110,8 @@ namespace
     {
       require(error.stage == Stage::Lexer, "lexer stage");
       checkPosition(error.location, 8, 2, 2);
-      require(error.format("a.gib") == "a.gib: Lexer error: illegal character '@' at 2:2", "lexer message");
+      require(std::string_view(error.what()) == "illegal character '@'", "lexer reason");
+      require(formatDiagnostic(error, "a.gib") == "a.gib: Lexer error: illegal character '@' at 2:2", "lexer message");
     }
   }
 }

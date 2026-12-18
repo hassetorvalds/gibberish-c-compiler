@@ -20,7 +20,6 @@ namespace gibc::parser
       return {start, previousEnd()};
     }
 
-    [[noreturn]] void expected(const char *what) const;
     ast::Name name();
     ast::QualifiedPath path(ast::Name owner);
 

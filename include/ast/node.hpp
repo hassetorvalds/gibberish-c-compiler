@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ast/visitor.hpp"
-#include "common/source.hpp"
+#include "utils/source.hpp"
 
 #include <cstddef>
 #include <memory>

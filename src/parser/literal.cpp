@@ -1,7 +1,5 @@
 #include "parser_impl.hpp"
 
-#include "common/diagnostic.hpp"
-
 #include <algorithm>
 #include <charconv>
 #include <string_view>
@@ -76,7 +74,7 @@ namespace gibc::parser
     std::size_t value = 0;
     const auto &text = token.lexeme;
     if (std::from_chars(text.data(), text.data() + text.size(), value).ec != std::errc{})
-      throw Diagnostic(Stage::Parser, token.range.begin, "tuple index out of range");
+      fail(token.range.begin, "tuple index out of range");
     return value;
   }
 
@@ -92,13 +90,13 @@ namespace gibc::parser
     {
       double value = 0;
       if (std::from_chars(text.data(), end, value).ec != std::errc{})
-        throw Diagnostic(Stage::Parser, token.range.begin, "floating-point literal out of range");
+        fail(token.range.begin, "floating-point literal out of range");
       return std::make_unique<FloatLiteral>(value, token.range);
     }
     const bool hex = text.compare(0, 2, "0x") == 0;
     std::uint64_t value = 0;
     if (std::from_chars(text.data() + (hex ? 2 : 0), end, value, hex ? 16 : 10).ec != std::errc{})
-      throw Diagnostic(Stage::Parser, token.range.begin, "integer literal out of range");
+      fail(token.range.begin, "integer literal out of range");
     return std::make_unique<IntegerLiteral>(value, token.range);
   }
 

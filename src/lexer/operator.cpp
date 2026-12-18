@@ -18,9 +18,9 @@ namespace gibc
     }
 
     if (peek() == '&')
-      fail(cursor, "unsupported operator &");
+      fail("unsupported operator &");
     if (peek() == '\0')
-      fail(cursor, "unexpected NUL character");
-    fail(cursor, "illegal character '" + source.substr(cursor.offset, utf8Width()) + "'");
+      fail("unexpected NUL character");
+    fail("illegal character '" + source.substr(cursor.offset, utf8Width()) + "'");
   }
 }

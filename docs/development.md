@@ -18,7 +18,7 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 ### 前端接口
 
-[SourceLocation 与 SourceRange](../include/common/source.hpp) 可直接按值保存在 AST 节点中。原有的 `token.line` 和 `token.column` 改为 `token.range.begin.line` 和 `token.range.begin.column`。`offset` 是从 0 开始的字节偏移，范围为左闭右开。声明的范围可由 `let` 的起点和分号的终点组成。
+[SourceLocation 与 SourceRange](../include/utils/source.hpp) 由 Token 和 AST 节点按值保存。`offset` 是从 0 开始的字节偏移，范围为左闭右开。例如，一条声明的范围从 `let` 的起点到分号的终点。
 
 ```cpp
 #include "lexer/lexer.hpp"
@@ -54,7 +54,9 @@ void example()
 | `expectTypeClose()` | 消费容器类型的 `>`，遇到 `>=` 时留下 `=`，原 Token 列表不变 |
 | `previousEnd()` | 返回已消费部分的结束位置，用于记录节点的源码范围 |
 
-[Diagnostic](../include/common/diagnostic.hpp) 携带编译阶段和源码位置。语义分析可用 `throw gibc::Diagnostic(gibc::Stage::Semantic, location, "undefined variable");`。命令行统一捕获首个诊断，用 `error.format(path)` 补充文件名，例如 `demo.gib: Parser error: expected SEMICOLON, got END_OF_FILE at 1:10`。
+词法器和解析器用 `fail(message)` 在当前位置报错，也可用 `fail(location, message)` 指定位置。解析器的 `expected(what)` 会补充当前 Token 的类型。
+
+[Diagnostic](../include/utils/diagnostic.hpp) 通过 `stage`、`location` 和 `what()` 分别提供编译阶段、源码位置和错误原因。命令行捕获首个诊断，用 [formatDiagnostic(error, path)](../src/utils/diagnostic.cpp) 生成完整消息，例如 `demo.gib: Parser error: expected SEMICOLON, got END_OF_FILE at 1:10`。
 
 ### AST 数据结构
 
@@ -115,11 +117,12 @@ gibc::ast::Program example()
 
 ### 模块分工
 
-公开头文件和实现文件分别位于 [include/](../include/) 与 [src/](../src/) 下的同名子目录。语义分析和 IR 生成仍待实现。
+公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析和 IR 生成仍待实现。
 
 | 模块 | 主要文件 | 职责 |
 | --- | --- | --- |
-| [common](../include/common/) | `source.hpp`、`diagnostic.hpp/.cpp` | 源码位置、范围与诊断 |
+| [utils](../include/utils/) | [source.hpp](../include/utils/source.hpp) | 定义源码位置和范围 |
+| [utils](../src/utils/) | [diagnostic.hpp](../include/utils/diagnostic.hpp)、[diagnostic.cpp](../src/utils/diagnostic.cpp) | 保存错误信息，按需格式化 |
 | [parser](../src/parser/) | `token_stream.hpp/.cpp` | Token 前瞻、匹配与消费 |
 | [lexer](../src/lexer/) | [token.hpp](../include/lexer/token.hpp)、`token.cpp` | 定义 Token，提供类型名称和固定拼写查找 |
 | [lexer](../src/lexer/) | `lexer.hpp`、`lexer.cpp` | 跟踪游标和源码位置，选择扫描函数，构造 Token |
@@ -137,7 +140,7 @@ gibc::ast::Program example()
 按[首页](../README.md)的命令构建。第三方头文件随源码提供，可离线构建。CLI11 采用 [BSD-3-Clause](../lib/CLI11/LICENSE)，[nlohmann/json 3.7.3](../lib/nlohmann/json.hpp) 的 MIT 许可见头文件开头。
 
 - [前端测试](../tests/test_frontend.cpp)覆盖源码范围、诊断、Token 流与 EOF 边界。
-- 默认构建 [C++ 词法测试](../tests/test_lexer.cpp)，用 nlohmann/json 读取 [lexer_cases.json](../tests/lexer_cases.json)。
+- [词法测试](../tests/test_lexer.cpp)读取 [lexer_cases.json](../tests/lexer_cases.json)，成功用例核对 Token 列表，错误用例核对 `[错误原因, 行号, 列号]`。
 - [解析器测试](../tests/test_parser.cpp)覆盖源码范围、表达式优先级、模式、字面量和错误输入。
 - CMake 检测到 Python 3 后还会注册[命令行测试](../tests/test_cli.py)，将 [sum.gib](../examples/sum.gib) 的输出与 [sum.tokens](../tests/sum.tokens) 和 [sum.ast](../tests/sum.ast) 对照。
 - 只构建编译器时，在配置命令中加 `-DBUILD_TESTING=OFF`。使用 Visual Studio 等多配置生成器时，构建时加 `--config Debug`，在仓库根目录运行 `./build/Debug/gibc.exe --tokens examples/sum.gib`，再进入 `build/` 运行 `ctest -C Debug --output-on-failure`。

@@ -1,5 +1,5 @@
 #include "ast/printer.hpp"
-#include "common/diagnostic.hpp"
+#include "utils/diagnostic.hpp"
 #include "lexer/lexer.hpp"
 #include "lexer/printer.hpp"
 #include "parser/parser.hpp"
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
   }
   catch (const gibc::Diagnostic &error)
   {
-    std::cerr << error.format(path) << '\n';
+    std::cerr << gibc::formatDiagnostic(error, path) << '\n';
     return 1;
   }
 }

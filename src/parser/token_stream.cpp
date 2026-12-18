@@ -1,9 +1,10 @@
 #include "parser/token_stream.hpp"
 
-#include "common/diagnostic.hpp"
+#include "utils/diagnostic.hpp"
 
 #include <algorithm>
 #include <stdexcept>
+#include <string>
 
 namespace gibc::parser
 {
@@ -54,10 +55,23 @@ namespace gibc::parser
   const Token &TokenStream::expect(TokenType type)
   {
     if (!check(type))
-      throw Diagnostic(Stage::Parser, peek().range.begin,
-                       "expected " + std::string(tokenTypeName(type)) + ", got " +
-                         std::string(tokenTypeName(peek().type)));
+      expected(tokenTypeName(type));
     return advance();
+  }
+
+  void TokenStream::expected(std::string_view what) const
+  {
+    fail("expected " + std::string(what) + ", got " + std::string(tokenTypeName(peek().type)));
+  }
+
+  void TokenStream::fail(std::string_view message) const
+  {
+    fail(peek().range.begin, message);
+  }
+
+  void TokenStream::fail(SourceLocation position, std::string_view message)
+  {
+    throw Diagnostic(Stage::Parser, position, message);
   }
 
   void TokenStream::expectTypeClose()

@@ -1,7 +1,5 @@
 #include "parser_impl.hpp"
 
-#include "common/diagnostic.hpp"
-
 namespace gibc::parser
 {
   using namespace ast;
@@ -9,12 +7,6 @@ namespace gibc::parser
   Program parse(const std::vector<Token> &tokens)
   {
     return Parser(tokens).program();
-  }
-
-  void Parser::expected(const char *what) const
-  {
-    throw Diagnostic(Stage::Parser, peek().range.begin,
-                     std::string("expected ") + what + ", got " + std::string(tokenTypeName(peek().type)));
   }
 
   Name Parser::name()

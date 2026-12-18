@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/source.hpp"
+#include "utils/source.hpp"
 
 #include <stdexcept>
 #include <string>
@@ -11,19 +11,18 @@ namespace gibc
   enum class Stage
   {
     Lexer,
-    Parser,
-    Semantic,
-    IR
+    Parser
   };
 
-  // 各阶段只报告位置和原因。驱动程序负责补充文件名并决定如何输出。
+  // what() 只返回错误原因，输出时再补充阶段和源码位置。
   class Diagnostic : public std::runtime_error
   {
   public:
     Diagnostic(Stage stage, SourceLocation location, std::string_view message);
-    std::string format(std::string_view path) const;
 
     const Stage stage;
     const SourceLocation location;
   };
+
+  std::string formatDiagnostic(const Diagnostic &error, std::string_view path);
 }

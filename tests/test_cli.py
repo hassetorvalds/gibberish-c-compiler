@@ -38,6 +38,8 @@ class CliTest(unittest.TestCase):
             path = Path(directory) / "bad source.gib"
             for source, message in [
                 ("fn ok() {}\nfn f() { let x = 1\n}", "Parser error: expected SEMICOLON, got RBRACE at 3:1"),
+                ("fn f() { 1 < 2 == 3 }", "Parser error: comparison operators cannot be chained at 1:16"),
+                ("fn f() { 18446744073709551616 }", "Parser error: integer literal out of range at 1:10"),
                 ("fn f() { @ }", "Lexer error: illegal character '@' at 1:10"),
             ]:
                 with self.subTest(source=source):
@@ -45,7 +47,7 @@ class CliTest(unittest.TestCase):
                     result = run_gibc("--ast", path)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual(result.stdout, "")
-                    self.assertIn(f"{path.name}: {message}", result.stderr)
+                    self.assertEqual(result.stderr, f"{path}: {message}\n")
 
     def test_token_table(self):
         with tempfile.TemporaryDirectory() as directory:
