@@ -15,8 +15,8 @@ namespace gibc::semantic
     scopes.pop_back();
   }
 
-  SymbolTable::InsertResult SymbolTable::insert(const std::string &name, SourceRange declaration, SymbolKind kind,
-                                                ast::SimpleType type)
+  std::pair<const Symbol &, bool> SymbolTable::insert(const std::string &name, SourceRange declaration, SymbolKind kind,
+                                                      ast::SimpleType type)
   {
     const auto [entry, inserted] = scopes.back().emplace(name, Symbol{nextId, declaration, kind, type});
     if (inserted)
