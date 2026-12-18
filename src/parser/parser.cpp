@@ -11,14 +11,14 @@ namespace gibc::parser
 
   Name Parser::name()
   {
-    const auto &token = expect(T::IDENTIFIER);
+    const auto &token = expect(T::Identifier);
     return {token.lexeme, token.range};
   }
 
   QualifiedPath Parser::path(Name owner)
   {
     const auto start = owner.range.begin;
-    expect(T::DOUBLE_COLON);
+    expect(T::DoubleColon);
     auto member = name();
     return {std::move(owner), std::move(member), rangeFrom(start)};
   }
@@ -36,22 +36,22 @@ namespace gibc::parser
   ItemPtr Parser::item()
   {
     const auto start = peek().range.begin;
-    if (check(T::KW_FN))
+    if (check(T::KwFn))
       return std::make_unique<FnItem>(function(false));
 
-    if (match(T::KW_STRUCT))
+    if (match(T::KwStruct))
     {
       auto result = std::make_unique<StructItem>(name());
-      expect(T::LBRACE);
-      result->fields = typeFields(T::RBRACE);
+      expect(T::LeftBrace);
+      result->fields = typeFields(T::RightBrace);
       result->range = rangeFrom(start);
       return result;
     }
-    if (match(T::KW_ENUM))
+    if (match(T::KwEnum))
     {
       auto result = std::make_unique<EnumItem>(name());
-      expect(T::LBRACE);
-      commaList(T::RBRACE,
+      expect(T::LeftBrace);
+      commaList(T::RightBrace,
                 [&]
                 {
                   const auto begin = peek().range.begin;
@@ -60,13 +60,13 @@ namespace gibc::parser
       result->range = rangeFrom(start);
       return result;
     }
-    if (match(T::KW_IMPL))
+    if (match(T::KwImpl))
     {
       auto result = std::make_unique<ImplItem>(name());
-      expect(T::LBRACE);
-      while (check(T::KW_FN))
+      expect(T::LeftBrace);
+      while (check(T::KwFn))
         result->functions.push_back(function(true));
-      expect(T::RBRACE);
+      expect(T::RightBrace);
       result->range = rangeFrom(start);
       return result;
     }
@@ -75,24 +75,24 @@ namespace gibc::parser
 
   FnItem Parser::function(bool inImpl)
   {
-    const auto start = expect(T::KW_FN).range.begin;
+    const auto start = expect(T::KwFn).range.begin;
     FnItem fn(name());
-    expect(T::LPAREN);
-    commaList(T::RPAREN,
+    expect(T::LeftParen);
+    commaList(T::RightParen,
               [&]
               {
                 const auto begin = peek().range.begin;
-                const bool isMutable = match(T::KW_VAR);
-                if (inImpl && !fn.receiver && fn.params.empty() && match(T::KW_SELF))
+                const bool isMutable = match(T::KwVar);
+                if (inImpl && !fn.receiver && fn.params.empty() && match(T::KwSelf))
                 {
                   fn.receiver = Receiver{isMutable, rangeFrom(begin)};
                   return;
                 }
                 auto param = name();
-                expect(T::COLON);
+                expect(T::Colon);
                 fn.params.push_back({std::move(param), type(), isMutable, rangeFrom(begin)});
               });
-    if (match(T::ARROW))
+    if (match(T::Arrow))
       fn.returnType = type();
     fn.body = block();
     fn.range = rangeFrom(start);
@@ -107,7 +107,7 @@ namespace gibc::parser
            {
              const auto start = peek().range.begin;
              auto field = name();
-             expect(T::COLON);
+             expect(T::Colon);
              result.push_back({std::move(field), type(), rangeFrom(start)});
            });
     return result;
@@ -116,20 +116,20 @@ namespace gibc::parser
   std::unique_ptr<VariantPayloadType> Parser::payloadType()
   {
     const auto start = peek().range.begin;
-    if (match(T::PIPE))
+    if (match(T::Pipe))
     {
       auto result = std::make_unique<RecordType>();
-      result->fields = typeFields(T::PIPE);
+      result->fields = typeFields(T::Pipe);
       result->range = rangeFrom(start);
       return result;
     }
-    expect(T::LPAREN);
+    expect(T::LeftParen);
     auto result = std::make_unique<TupleType>();
-    if (!match(T::RPAREN))
+    if (!match(T::RightParen))
     {
       result->elements.push_back(type());
-      expect(T::COMMA);
-      commaList(T::RPAREN,
+      expect(T::Comma);
+      commaList(T::RightParen,
                 [&]
                 {
                   result->elements.push_back(type());
@@ -142,29 +142,29 @@ namespace gibc::parser
   TypePtr Parser::type()
   {
     const auto start = peek().range.begin;
-    if (check(T::IDENTIFIER))
+    if (check(T::Identifier))
       return std::make_unique<NamedType>(name());
-    if (check(T::LPAREN) && peek(1).type == T::RPAREN)
+    if (check(T::LeftParen) && peek(1).type == T::RightParen)
     {
       advance();
       advance();
       return std::make_unique<BuiltinType>(SimpleType::Unit, rangeFrom(start));
     }
-    if (check(T::LPAREN) || check(T::PIPE))
+    if (check(T::LeftParen) || check(T::Pipe))
       return payloadType();
 
-    if (check(T::TYPE_LIST) || check(T::TYPE_DICT))
+    if (check(T::TypeList) || check(T::TypeDict))
     {
-      const bool dict = advance().type == T::TYPE_DICT;
-      expect(T::LESS);
+      const bool dict = advance().type == T::TypeDict;
+      expect(T::Less);
       auto first = type();
       TypePtr value;
       if (dict)
       {
-        expect(T::COMMA);
+        expect(T::Comma);
         value = type();
       }
-      match(T::COMMA);
+      match(T::Comma);
       expectTypeClose();
       if (dict)
         return std::make_unique<DictType>(std::move(first), std::move(value), rangeFrom(start));
@@ -174,25 +174,25 @@ namespace gibc::parser
     SimpleType kind;
     switch (peek().type)
     {
-    case T::TYPE_I32:
+    case T::TypeI32:
       kind = SimpleType::I32;
       break;
-    case T::TYPE_U32:
+    case T::TypeU32:
       kind = SimpleType::U32;
       break;
-    case T::TYPE_I64:
+    case T::TypeI64:
       kind = SimpleType::I64;
       break;
-    case T::TYPE_F64:
+    case T::TypeF64:
       kind = SimpleType::F64;
       break;
-    case T::TYPE_BOOL:
+    case T::TypeBool:
       kind = SimpleType::Bool;
       break;
-    case T::TYPE_CHAR:
+    case T::TypeChar:
       kind = SimpleType::Char;
       break;
-    case T::TYPE_STR:
+    case T::TypeStr:
       kind = SimpleType::Str;
       break;
     default:

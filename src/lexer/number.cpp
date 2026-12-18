@@ -8,12 +8,12 @@ namespace gibc::lexer
       cursor.advance();
     if (isIdentifierStart(cursor.peek()))
       cursor.fail("invalid tuple index");
-    return TokenType::TUPLE_INDEX;
+    return TokenType::TupleIndex;
   }
 
   TokenType Lexer::scanNumber()
   {
-    TokenType type = TokenType::INTEGER_LITERAL;
+    TokenType type = TokenType::IntegerLiteral;
     if (cursor.peek() == '0' && cursor.peek(1) == 'x')
     {
       cursor.advance(2);
@@ -54,7 +54,7 @@ namespace gibc::lexer
         cursor.advance();
       scanDigits(Radix::Decimal);
     }
-    return fraction || exponent ? TokenType::FLOAT_LITERAL : TokenType::INTEGER_LITERAL;
+    return fraction || exponent ? TokenType::FloatLiteral : TokenType::IntegerLiteral;
   }
 
   void Lexer::scanDigits(Radix radix)

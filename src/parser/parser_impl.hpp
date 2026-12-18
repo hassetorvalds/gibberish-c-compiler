@@ -29,7 +29,7 @@ namespace gibc::parser
       while (!check(close))
       {
         read();
-        if (!match(T::COMMA))
+        if (!match(T::Comma))
         {
           expect(close);
           return false;
@@ -44,9 +44,9 @@ namespace gibc::parser
     // 结构体用 {} 表示空字段，记录用 |:|。
     template <class Read> void fields(T close, Read read)
     {
-      if (close == T::PIPE)
+      if (close == T::Pipe)
       {
-        if (match(T::COLON))
+        if (match(T::Colon))
         {
           expect(close);
           return;

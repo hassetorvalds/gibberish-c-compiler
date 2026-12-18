@@ -16,7 +16,7 @@ namespace gibc::lexer
     std::size_t maxTypeLength = 4;
     for (const auto &token : tokens)
     {
-      if (token.type == TokenType::END_OF_FILE)
+      if (token.type == TokenType::EndOfFile)
         break;
       maxLine = token.range.begin.line;
       maxColumn = std::max(maxColumn, token.range.begin.column);
@@ -41,7 +41,7 @@ namespace gibc::lexer
     out << "------\n";
     for (const auto &token : tokens)
     {
-      if (token.type == TokenType::END_OF_FILE)
+      if (token.type == TokenType::EndOfFile)
         break;
       printColumns(token.range.begin.line, token.range.begin.column, tokenTypeName(token.type));
       writeEscaped(out, token.lexeme, EscapeStyle::Lexeme);

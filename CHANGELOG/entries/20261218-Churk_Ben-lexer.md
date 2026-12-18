@@ -4,11 +4,12 @@
 
 `Lexer` 持有一个 `Cursor`，所有扫描规则都是 `Lexer` 的成员函数。游标持有源码并负责 UTF-8、换行、位置更新与切片。单点号后的数字按元组位置扫描，忽略中间的空白和行注释。
 
-Token 信息表按枚举值关联名称和固定拼写。编译时检查漏项、重复类型和重复拼写。`TokenType::COUNT` 仅标记枚举上界，扫描器仍返回原有的 75 种 Token。
+Token 信息表分别记录枚举值、显示名和固定拼写。编译时检查漏项、重复类型和重复拼写。`TokenType::Count` 仅标记枚举上界，扫描器仍返回原有的 75 种 Token。
 
 ## 迁移
 
-将 `gibc` 下的 `Lexer`、`Token`、`TokenType`、`tokenTypeName` 和 `fixedTokenType` 改用 `gibc::lexer` 限定。头文件路径和命令行用法保持不变。解析器、测试和开发指南示例已同步更新。
+- 将 `gibc` 下的 `Lexer`、`Token`、`TokenType`、`tokenTypeName` 和 `fixedTokenType` 改用 `gibc::lexer` 限定。
+- `TokenType` 枚举项使用大驼峰命名，例如 `KW_LET` 改为 `KwLet`，`LPAREN` 改为 `LeftParen`。解析器、测试和开发指南示例已同步更新。命令行用法、Token 表格及诊断中的类型名保持不变。
 
 ## 验收
 

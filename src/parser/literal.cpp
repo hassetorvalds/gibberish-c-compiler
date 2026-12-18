@@ -13,7 +13,7 @@ namespace gibc::parser
 
   std::size_t Parser::tupleIndex()
   {
-    const auto &token = expect(T::TUPLE_INDEX);
+    const auto &token = expect(T::TupleIndex);
     std::size_t value = 0;
     const auto &text = token.lexeme;
     if (std::from_chars(text.data(), text.data() + text.size(), value).ec != std::errc{})
@@ -23,13 +23,13 @@ namespace gibc::parser
 
   std::unique_ptr<NumericLiteral> Parser::number()
   {
-    if (!check(T::INTEGER_LITERAL) && !check(T::FLOAT_LITERAL))
+    if (!check(T::IntegerLiteral) && !check(T::FloatLiteral))
       expected("numeric literal");
     const auto &token = advance();
     auto text = token.lexeme;
     text.erase(std::remove(text.begin(), text.end(), '_'), text.end());
     const auto end = text.data() + text.size();
-    if (token.type == T::FLOAT_LITERAL)
+    if (token.type == T::FloatLiteral)
     {
       double value = 0;
       if (std::from_chars(text.data(), end, value).ec != std::errc{})
@@ -45,19 +45,19 @@ namespace gibc::parser
 
   std::unique_ptr<Literal> Parser::literal()
   {
-    if (check(T::INTEGER_LITERAL) || check(T::FLOAT_LITERAL))
+    if (check(T::IntegerLiteral) || check(T::FloatLiteral))
       return number();
-    if (check(T::TRUE_LITERAL) || check(T::FALSE_LITERAL))
+    if (check(T::TrueLiteral) || check(T::FalseLiteral))
     {
       const auto &token = advance();
-      return std::make_unique<BoolLiteral>(token.type == T::TRUE_LITERAL, token.range);
+      return std::make_unique<BoolLiteral>(token.type == T::TrueLiteral, token.range);
     }
-    if (!check(T::CHAR_LITERAL) && !check(T::STRING_LITERAL))
+    if (!check(T::CharLiteral) && !check(T::StringLiteral))
       return nullptr;
 
     const auto &token = advance();
     auto text = std::string_view(token.lexeme).substr(1, token.lexeme.size() - 2);
-    if (token.type == T::CHAR_LITERAL)
+    if (token.type == T::CharLiteral)
     {
       const auto scalar = !text.empty() && text.front() == '\\' ? decodeEscape(text) : decodeUtf8(text);
       if (scalar.error)

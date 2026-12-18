@@ -12,7 +12,7 @@ namespace gibc::parser
            {
              const auto start = peek().range.begin;
              auto field = name();
-             auto binding = match(T::COLON) ? pattern() : std::make_unique<BindingPattern>(field);
+             auto binding = match(T::Colon) ? pattern() : std::make_unique<BindingPattern>(field);
              result.push_back({std::move(field), std::move(binding), rangeFrom(start)});
            });
     return result;
@@ -21,21 +21,21 @@ namespace gibc::parser
   std::unique_ptr<VariantPayloadPattern> Parser::payloadPattern(bool variant)
   {
     const auto start = peek().range.begin;
-    if (match(T::PIPE))
+    if (match(T::Pipe))
     {
       auto result = std::make_unique<RecordPattern>();
-      result->fields = patternFields(T::PIPE);
+      result->fields = patternFields(T::Pipe);
       result->range = rangeFrom(start);
       return result;
     }
 
-    expect(T::LPAREN);
+    expect(T::LeftParen);
     auto result = std::make_unique<TuplePattern>();
-    if (!variant || !match(T::RPAREN))
+    if (!variant || !match(T::RightParen))
     {
       result->elements.push_back(pattern());
-      expect(T::COMMA);
-      commaList(T::RPAREN,
+      expect(T::Comma);
+      commaList(T::RightParen,
                 [&]
                 {
                   result->elements.push_back(pattern());
@@ -48,28 +48,28 @@ namespace gibc::parser
   PatternPtr Parser::pattern()
   {
     const auto start = peek().range.begin;
-    if (match(T::WILDCARD))
+    if (match(T::Wildcard))
       return std::make_unique<WildcardPattern>(rangeFrom(start));
-    if (match(T::MINUS))
+    if (match(T::Minus))
     {
       auto value = number();
       return std::make_unique<NegativePattern>(std::move(value), rangeFrom(start));
     }
-    if (check(T::LPAREN) || check(T::PIPE))
+    if (check(T::LeftParen) || check(T::Pipe))
       return payloadPattern(false);
-    if (check(T::IDENTIFIER))
+    if (check(T::Identifier))
     {
       auto id = name();
-      if (check(T::DOUBLE_COLON))
+      if (check(T::DoubleColon))
       {
         auto variant = path(std::move(id));
         auto payload = payloadPattern(true);
         return std::make_unique<VariantPattern>(std::move(variant), std::move(payload), rangeFrom(start));
       }
-      if (match(T::LBRACE))
+      if (match(T::LeftBrace))
       {
         auto result = std::make_unique<StructPattern>(std::move(id));
-        result->fields = patternFields(T::RBRACE);
+        result->fields = patternFields(T::RightBrace);
         result->range = rangeFrom(start);
         return result;
       }

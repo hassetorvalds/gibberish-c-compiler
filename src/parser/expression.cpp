@@ -18,31 +18,31 @@ namespace gibc::parser
     {
       switch (token)
       {
-      case T::OR_OR:
+      case T::OrOr:
         return Operator{BinaryOp::Or, 1};
-      case T::AND_AND:
+      case T::AndAnd:
         return Operator{BinaryOp::And, 2};
-      case T::LESS:
+      case T::Less:
         return Operator{BinaryOp::Lt, comparison};
-      case T::LESS_EQUAL:
+      case T::LessEqual:
         return Operator{BinaryOp::Le, comparison};
-      case T::GREATER:
+      case T::Greater:
         return Operator{BinaryOp::Gt, comparison};
-      case T::GREATER_EQUAL:
+      case T::GreaterEqual:
         return Operator{BinaryOp::Ge, comparison};
-      case T::EQUAL_EQUAL:
+      case T::EqualEqual:
         return Operator{BinaryOp::Eq, comparison};
-      case T::BANG_EQUAL:
+      case T::BangEqual:
         return Operator{BinaryOp::Ne, comparison};
-      case T::PLUS:
+      case T::Plus:
         return Operator{BinaryOp::Add, 4};
-      case T::MINUS:
+      case T::Minus:
         return Operator{BinaryOp::Sub, 4};
-      case T::STAR:
+      case T::Star:
         return Operator{BinaryOp::Mul, 5};
-      case T::SLASH:
+      case T::Slash:
         return Operator{BinaryOp::Div, 5};
-      case T::PERCENT:
+      case T::Percent:
         return Operator{BinaryOp::Mod, 5};
       default:
         return std::nullopt;
@@ -57,14 +57,14 @@ namespace gibc::parser
 
   ExprPtr Parser::rangeSuffix(ExprPtr start, Context context)
   {
-    if (!check(T::RANGE) && !check(T::RANGE_INCLUSIVE))
+    if (!check(T::Range) && !check(T::RangeInclusive))
       return start;
     const auto begin = start->range.begin;
-    const bool inclusive = advance().type == T::RANGE_INCLUSIVE;
+    const bool inclusive = advance().type == T::RangeInclusive;
     auto range = std::make_unique<RangeExpr>(std::move(start), binary(context), inclusive);
-    if (match(T::COLON))
+    if (match(T::Colon))
       range->step = binary(context);
-    if (check(T::RANGE) || check(T::RANGE_INCLUSIVE))
+    if (check(T::Range) || check(T::RangeInclusive))
       fail("range operators cannot be chained");
     range->range = rangeFrom(begin);
     return range;
@@ -95,14 +95,14 @@ namespace gibc::parser
   ExprPtr Parser::unary(Context context)
   {
     const auto start = peek().range.begin;
-    if (check(T::MINUS) || check(T::BANG))
+    if (check(T::Minus) || check(T::Bang))
     {
-      const auto op = advance().type == T::MINUS ? UnaryOp::Neg : UnaryOp::Not;
+      const auto op = advance().type == T::Minus ? UnaryOp::Neg : UnaryOp::Not;
       auto operand = unary(context);
       return std::make_unique<UnaryExpr>(op, std::move(operand), rangeFrom(start));
     }
     auto expr = postfix(context);
-    while (match(T::KW_AS))
+    while (match(T::KwAs))
     {
       auto target = type();
       expr = std::make_unique<CastExpr>(std::move(expr), std::move(target), rangeFrom(start));
@@ -116,27 +116,27 @@ namespace gibc::parser
     auto expr = primary(context);
     while (true)
     {
-      if (match(T::LPAREN))
+      if (match(T::LeftParen))
       {
         auto call = std::make_unique<CallExpr>(std::move(expr));
-        call->trailingComma = commaList(T::RPAREN,
+        call->trailingComma = commaList(T::RightParen,
                                         [&]
                                         {
                                           call->arguments.push_back(expression());
                                         });
         expr = std::move(call);
       }
-      else if (match(T::DOT))
+      else if (match(T::Dot))
       {
-        if (check(T::TUPLE_INDEX))
+        if (check(T::TupleIndex))
           expr = std::make_unique<TupleIndexExpr>(std::move(expr), tupleIndex());
         else
           expr = std::make_unique<MemberExpr>(std::move(expr), name());
       }
-      else if (match(T::LBRACKET))
+      else if (match(T::LeftBracket))
       {
         expr = std::make_unique<IndexExpr>(std::move(expr), expression());
-        expect(T::RBRACKET);
+        expect(T::RightBracket);
       }
       else
         return expr;
@@ -146,19 +146,19 @@ namespace gibc::parser
 
   ExprPtr Parser::parentheses()
   {
-    const auto start = expect(T::LPAREN).range.begin;
-    if (match(T::RPAREN))
+    const auto start = expect(T::LeftParen).range.begin;
+    if (match(T::RightParen))
       return std::make_unique<UnitLiteral>(rangeFrom(start));
     auto first = expression();
-    if (!match(T::COMMA))
+    if (!match(T::Comma))
     {
-      expect(T::RPAREN);
+      expect(T::RightParen);
       first->range = rangeFrom(start);
       return first;
     }
     auto tuple = std::make_unique<TupleExpr>();
     tuple->elements.push_back(std::move(first));
-    commaList(T::RPAREN,
+    commaList(T::RightParen,
               [&]
               {
                 tuple->elements.push_back(expression());
@@ -175,7 +175,7 @@ namespace gibc::parser
            {
              const auto start = peek().range.begin;
              auto field = name();
-             auto value = match(T::COLON) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
+             auto value = match(T::Colon) ? expression() : std::make_unique<VariableExpr>(field.text, field.range);
              result.push_back({std::move(field), std::move(value), rangeFrom(start)});
            });
     return result;
@@ -183,9 +183,9 @@ namespace gibc::parser
 
   RecordExpr Parser::record()
   {
-    const auto start = expect(T::PIPE).range.begin;
+    const auto start = expect(T::Pipe).range.begin;
     RecordExpr result;
-    result.fields = initializers(T::PIPE);
+    result.fields = initializers(T::Pipe);
     result.range = rangeFrom(start);
     return result;
   }
@@ -195,20 +195,20 @@ namespace gibc::parser
     const auto start = peek().range.begin;
     if (auto value = literal())
       return value;
-    if (check(T::LPAREN))
+    if (check(T::LeftParen))
       return parentheses();
-    if (check(T::LBRACE))
+    if (check(T::LeftBrace))
       return braceExpression();
-    if (check(T::KW_IF))
+    if (check(T::KwIf))
       return ifExpression();
-    if (check(T::KW_MATCH))
+    if (check(T::KwMatch))
       return matchExpression();
-    if (match(T::KW_SELF))
+    if (match(T::KwSelf))
       return std::make_unique<SelfExpr>(rangeFrom(start));
-    if (match(T::LBRACKET))
+    if (match(T::LeftBracket))
     {
       auto list = std::make_unique<ListExpr>();
-      commaList(T::RBRACKET,
+      commaList(T::RightBracket,
                 [&]
                 {
                   list->elements.push_back(expression());
@@ -216,23 +216,23 @@ namespace gibc::parser
       list->range = rangeFrom(start);
       return list;
     }
-    if (check(T::PIPE))
+    if (check(T::Pipe))
       return std::make_unique<RecordExpr>(record());
-    if (!check(T::IDENTIFIER))
+    if (!check(T::Identifier))
       expected("expression");
     auto id = name();
-    if (check(T::DOUBLE_COLON))
+    if (check(T::DoubleColon))
     {
       auto qualified = path(std::move(id));
-      if (!check(T::PIPE))
+      if (!check(T::Pipe))
         return std::make_unique<PathExpr>(std::move(qualified));
       auto payload = record();
       return std::make_unique<RecordVariantExpr>(std::move(qualified), std::move(payload), rangeFrom(start));
     }
-    if (context == Context::Normal && match(T::LBRACE))
+    if (context == Context::Normal && match(T::LeftBrace))
     {
       auto result = std::make_unique<StructExpr>(std::move(id));
-      result->fields = initializers(T::RBRACE);
+      result->fields = initializers(T::RightBrace);
       result->range = rangeFrom(start);
       return result;
     }
@@ -247,8 +247,8 @@ namespace gibc::parser
     {
       const auto begin = advance().range.begin;
       result->branches.push_back({expression(Context::Header), block(), rangeFrom(begin)});
-    } while (check(T::KW_ELIF));
-    if (match(T::KW_ELSE))
+    } while (check(T::KwElif));
+    if (match(T::KwElse))
       result->otherwise = block();
     result->range = rangeFrom(start);
     return result;
@@ -256,18 +256,18 @@ namespace gibc::parser
 
   ExprPtr Parser::matchExpression()
   {
-    const auto start = expect(T::KW_MATCH).range.begin;
+    const auto start = expect(T::KwMatch).range.begin;
     auto result = std::make_unique<MatchExpr>(expression(Context::Header));
-    expect(T::LBRACE);
-    commaList(T::RBRACE,
+    expect(T::LeftBrace);
+    commaList(T::RightBrace,
               [&]
               {
                 const auto begin = peek().range.begin;
                 auto binding = pattern();
                 ExprPtr guard;
-                if (match(T::KW_IF))
+                if (match(T::KwIf))
                   guard = expression();
-                expect(T::FAT_ARROW);
+                expect(T::FatArrow);
                 result->arms.push_back({std::move(binding), std::move(guard), expression(), rangeFrom(begin)});
               });
     result->range = rangeFrom(start);

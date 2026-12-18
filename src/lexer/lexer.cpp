@@ -13,7 +13,7 @@ namespace gibc::lexer
     skipTrivia();
     const auto start = cursor.position();
     const auto type = scanToken();
-    afterDot = type == TokenType::DOT;
+    afterDot = type == TokenType::Dot;
     return {type, std::string(cursor.since(start)), {start, cursor.position()}};
   }
 
@@ -23,7 +23,7 @@ namespace gibc::lexer
     do
     {
       tokens.push_back(nextToken());
-    } while (tokens.back().type != TokenType::END_OF_FILE);
+    } while (tokens.back().type != TokenType::EndOfFile);
     return tokens;
   }
 
@@ -47,7 +47,7 @@ namespace gibc::lexer
   TokenType Lexer::scanToken()
   {
     if (cursor.atEnd())
-      return TokenType::END_OF_FILE;
+      return TokenType::EndOfFile;
 
     const char c = cursor.peek();
     if (isIdentifierStart(c))
@@ -74,7 +74,7 @@ namespace gibc::lexer
     const auto start = cursor.position();
     while (isIdentifierStart(cursor.peek()) || isDigit(cursor.peek()))
       cursor.advance();
-    return fixedTokenType(cursor.since(start)).value_or(TokenType::IDENTIFIER);
+    return fixedTokenType(cursor.since(start)).value_or(TokenType::Identifier);
   }
 
   TokenType Lexer::scanSymbol()

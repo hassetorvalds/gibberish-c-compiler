@@ -30,7 +30,7 @@ int main(int argc, char **argv)
         const auto token = lexer.nextToken();
         actual.push_back({std::string(gibc::lexer::tokenTypeName(token.type)), token.lexeme, token.range.begin.line,
                           token.range.begin.column});
-        if (token.type == gibc::lexer::TokenType::END_OF_FILE)
+        if (token.type == gibc::lexer::TokenType::EndOfFile)
         {
           const auto eof = lexer.nextToken();
           if (eof.type != token.type || !eof.lexeme.empty() || eof.range.begin.line != token.range.begin.line ||

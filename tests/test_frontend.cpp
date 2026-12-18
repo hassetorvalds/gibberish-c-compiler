@@ -52,14 +52,14 @@ namespace
     const auto tokens = Lexer("let x = 1\n}").tokenize();
     TokenStream stream(tokens);
     require(stream.peek(1).lexeme == "x", "lookahead");
-    require(!stream.match(TokenType::KW_VAR) && stream.check(TokenType::KW_LET), "failed match moved cursor");
-    require(stream.match(TokenType::KW_LET), "match let");
-    require(stream.expect(TokenType::IDENTIFIER).lexeme == "x", "expect identifier");
-    require(stream.advance().type == TokenType::ASSIGN, "advance");
-    stream.expect(TokenType::INTEGER_LITERAL);
+    require(!stream.match(TokenType::KwVar) && stream.check(TokenType::KwLet), "failed match moved cursor");
+    require(stream.match(TokenType::KwLet), "match let");
+    require(stream.expect(TokenType::Identifier).lexeme == "x", "expect identifier");
+    require(stream.advance().type == TokenType::Assign, "advance");
+    stream.expect(TokenType::IntegerLiteral);
     try
     {
-      stream.expect(TokenType::SEMICOLON);
+      stream.expect(TokenType::Semicolon);
       require(false, "missing parser diagnostic");
     }
     catch (const Diagnostic &error)
@@ -67,8 +67,8 @@ namespace
       checkDiagnostic(error, Stage::Parser);
       checkPosition(error.location, 10, 2, 1);
     }
-    require(stream.peek(std::numeric_limits<std::size_t>::max()).type == TokenType::END_OF_FILE, "large lookahead");
-    stream.expect(TokenType::RBRACE);
+    require(stream.peek(std::numeric_limits<std::size_t>::max()).type == TokenType::EndOfFile, "large lookahead");
+    stream.expect(TokenType::RightBrace);
     require(stream.atEnd() && &stream.advance() == &tokens.back() && stream.atEnd(), "unstable EOF");
   }
 
@@ -78,14 +78,14 @@ namespace
     TokenStream stream(tokens);
     stream.expectTypeClose();
     checkPosition(stream.previousEnd(), 1, 1, 2);
-    require(stream.peek(1).type == TokenType::GREATER_EQUAL, "lost lookahead after split");
-    const auto &first = stream.expect(TokenType::ASSIGN);
+    require(stream.peek(1).type == TokenType::GreaterEqual, "lost lookahead after split");
+    const auto &first = stream.expect(TokenType::Assign);
     stream.expectTypeClose();
-    checkPosition(stream.expect(TokenType::ASSIGN).range.begin, 4, 1, 5);
+    checkPosition(stream.expect(TokenType::Assign).range.begin, 4, 1, 5);
     checkPosition(first.range.begin, 1, 1, 2);
     checkPosition(first.range.end, 2, 1, 3);
     stream.expectTypeClose();
-    require(stream.atEnd() && tokens[0].type == TokenType::GREATER_EQUAL, "type close changed original tokens");
+    require(stream.atEnd() && tokens[0].type == TokenType::GreaterEqual, "type close changed original tokens");
   }
 
   void testEnd()
@@ -95,7 +95,7 @@ namespace
     require(tokens.size() == 1 && stream.atEnd(), "comment-only input");
     checkPosition(stream.peek().range.begin, 12, 2, 1);
     for (const std::vector<Token> &invalid :
-         std::vector<std::vector<Token>>{{}, {Token{TokenType::IDENTIFIER, "x", {}}}, {tokens.back(), tokens.back()}})
+         std::vector<std::vector<Token>>{{}, {Token{TokenType::Identifier, "x", {}}}, {tokens.back(), tokens.back()}})
     {
       try
       {

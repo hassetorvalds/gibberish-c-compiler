@@ -12,9 +12,9 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 [Token 打印器](../include/lexer/printer.hpp)通过 `gibc::lexer::print(tokens, out)` 输出表格，按源码位置和类型名自动调整列宽。`Lexeme` 列完整显示原文，将实际换行、制表符等控制字符显示为转义序列，使每个 Token 各占一行。空文件或仅有空白和注释时不输出表头。
 
-`gibc::lexer::Lexer::nextToken()` 每次返回一个 `gibc::lexer::Token`，直到 `TokenType::END_OF_FILE`。解析器可以直接匹配 `token.type`，例如 `TokenType::KW_LET`、`TokenType::TYPE_I32` 或 `TokenType::PLUS_ASSIGN`。`token.lexeme` 持有原文，词法器销毁后仍可读取。
+`gibc::lexer::Lexer::nextToken()` 每次返回一个 `gibc::lexer::Token`，直到 `TokenType::EndOfFile`。解析器可以直接匹配 `token.type`，例如 `TokenType::KwLet`、`TokenType::TypeI32` 或 `TokenType::PlusAssign`。`token.lexeme` 持有原文，词法器销毁后仍可读取。
 
-[token.hpp](../include/lexer/token.hpp) 显式列出 `TokenType`。新增类型时，在 `COUNT` 之前添加枚举项，并在 [token.cpp](../src/lexer/token.cpp) 中登记类型与拼写，例如 `TOKEN(KW_LET, "let")`。没有固定拼写的 Token 和 EOF 使用空字符串。类型名取自枚举标识符，登记顺序不影响查找。编译期会检查类型是否遗漏、重复，以及固定拼写是否冲突。
+[token.hpp](../include/lexer/token.hpp) 显式列出 `TokenType`。新增类型时，在 `Count` 之前添加枚举项，并在 [token.cpp](../src/lexer/token.cpp) 中登记类型、显示名和可选的固定拼写。例如 `{T::KwLet, "KW_LET", "let"}` 表示源码中的 `let` 对应 `TokenType::KwLet`，命令行和诊断显示 `KW_LET`。登记顺序不影响查找。编译期会检查类型是否遗漏、重复，以及固定拼写是否冲突。
 
 ### 前端接口
 
@@ -29,12 +29,12 @@ void example()
   using gibc::lexer::TokenType;
   const auto tokens = gibc::lexer::Lexer("let x = 1;").tokenize();
   gibc::parser::TokenStream stream(tokens);
-  const auto &start = stream.expect(TokenType::KW_LET);
-  const auto &name = stream.expect(TokenType::IDENTIFIER);
-  stream.expect(TokenType::ASSIGN);
-  stream.expect(TokenType::INTEGER_LITERAL);
-  const auto &end = stream.expect(TokenType::SEMICOLON);
-  stream.expect(TokenType::END_OF_FILE);
+  const auto &start = stream.expect(TokenType::KwLet);
+  const auto &name = stream.expect(TokenType::Identifier);
+  stream.expect(TokenType::Assign);
+  stream.expect(TokenType::IntegerLiteral);
+  const auto &end = stream.expect(TokenType::Semicolon);
+  stream.expect(TokenType::EndOfFile);
 
   // name.lexeme 为 "x"，声明的范围为 [0, 10)。
   // 构造 AST 时复制名字和范围，避免保留对 Token 的引用。

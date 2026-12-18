@@ -46,7 +46,7 @@ namespace
     require(fn.range.end.offset == source.size(), "function range missing closing brace");
     for (const auto &token : tokens)
       if (token.lexeme == ">=")
-        require(token.type == TokenType::GREATER_EQUAL, "parser changed lexer output");
+        require(token.type == TokenType::GreaterEqual, "parser changed lexer output");
   }
 
   void checkExpressions()

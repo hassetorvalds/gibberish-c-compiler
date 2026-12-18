@@ -13,11 +13,11 @@ namespace gibc::parser
 
   TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
   {
-    if (tokens.empty() || tokens.back().type != TokenType::END_OF_FILE ||
+    if (tokens.empty() || tokens.back().type != TokenType::EndOfFile ||
         std::any_of(tokens.begin(), tokens.end() - 1,
                     [](const Token &token)
                     {
-                      return token.type == TokenType::END_OF_FILE;
+                      return token.type == TokenType::EndOfFile;
                     }))
       throw std::invalid_argument("TokenStream requires exactly one EOF at the end");
   }
@@ -33,7 +33,7 @@ namespace gibc::parser
 
   bool TokenStream::atEnd() const
   {
-    return check(TokenType::END_OF_FILE);
+    return check(TokenType::EndOfFile);
   }
 
   bool TokenStream::check(TokenType type) const
@@ -45,7 +45,7 @@ namespace gibc::parser
   {
     const Token &current = peek();
     split = false;
-    if (current.type != TokenType::END_OF_FILE)
+    if (current.type != TokenType::EndOfFile)
       ++index;
     return current;
   }
@@ -82,15 +82,15 @@ namespace gibc::parser
 
   void TokenStream::expectTypeClose()
   {
-    if (!check(TokenType::GREATER_EQUAL))
+    if (!check(TokenType::GreaterEqual))
     {
-      expect(TokenType::GREATER);
+      expect(TokenType::Greater);
       return;
     }
     auto range = peek().range;
     ++range.begin.offset;
     ++range.begin.column;
-    assignments.push_back({TokenType::ASSIGN, "=", range});
+    assignments.push_back({TokenType::Assign, "=", range});
     split = true;
   }
 

@@ -31,6 +31,6 @@ namespace gibc::lexer
     if (character && count != 1)
       cursor.fail(start, "character literal must contain one Unicode scalar");
     cursor.advance();
-    return character ? TokenType::CHAR_LITERAL : TokenType::STRING_LITERAL;
+    return character ? TokenType::CharLiteral : TokenType::StringLiteral;
   }
 }
