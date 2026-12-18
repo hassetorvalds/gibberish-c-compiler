@@ -108,7 +108,7 @@ gibc::ast::Program example()
 
 ### 模块分工
 
-公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析和 IR 生成仍待实现。
+公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析和 LLVM IR 生成仍待实现。IR 模块预留 `generate(program, out)` 入口，直接写出 `.ll` 文本；第一阶段通过外部 LLVM 工具校验、优化和编译，当前构建不依赖 LLVM 库。
 
 `utils` 提供跨模块使用的类型和函数，不依赖 Lexer、Parser 或 AST。词法器和解析器共用 `decodeUtf8` 与 `decodeEscape`，分别负责跟踪源码位置和构造字面量。两个打印器共用 `writeEscaped`，由调用方选择输出风格。Token 保留原文中的引号和反斜杠，AST 则转义解码后的双引号和反斜杠，并用十六进制显示控制字符。
 
@@ -131,7 +131,7 @@ gibc::ast::Program example()
 | [parser](../src/parser/) | `parser_literal.cpp`、`parser_pattern.cpp` | 解码字面量和元组下标，解析模式 |
 | [ast](../include/ast/) | `ast.hpp`、`node.hpp`、`visitor.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查语义约束 |
-| [ir](../src/ir/) | `ir.hpp`、`generator.hpp/.cpp`、`statement.cpp`、`expression.cpp`、`printer.hpp/.cpp` | 定义中间表示，分配临时变量和标签，生成并打印指令 |
+| [ir](../src/ir/) | [generator.hpp](../include/ir/generator.hpp)、`generator.cpp`、`statement.cpp`、`expression.cpp` | 预留 LLVM IR 文本生成，负责类型映射、基本块、指令及运行时调用 |
 
 ### 构建与运行
 
@@ -151,8 +151,8 @@ cmake --build build --config Debug
 1. 已按[词法规则](grammar.md#词法)实现 Token 和扫描器。Gibberish 只支持 `//` 行注释，`/*` 和 `*/` 中的符号分别按运算符扫描。
 2. 已用递归下降解析器构建 AST，支持 [P0](mvp.md) 和[里程碑示例](../examples/)。
 3. 按[语言指南](language.md)进行名称绑定、类型检查和可变性检查。检查声明和迭代循环的模式是否一定匹配，`match` 不做穷尽性检查。
-4. 按[翻译规则](lowering.md)生成[三地址码](ir.md)，用[求和示例](lowering.md#完整示例)检查槽位、跳转目标和调用参数。
-5. 在 IR 上实现解释执行或后端代码生成。
+4. 按[翻译规则](lowering.md)直接生成 [LLVM IR](ir.md)，从 `m1.1.gib` 开始逐步支持里程碑。先用 `llvm-as` 和 verifier 检查模块，再用 `mem2reg` 提升局部栈槽。
+5. 用 LLVM/Clang 编译并链接运行时，执行对应示例。先验证整数算术和溢出，再逐步加入控制流、函数、字符串及容器；保持优化前后的语言行为一致。工具链命令见[验收说明](ir.md#工具链与验收)。
 
 ## 待定设计
 

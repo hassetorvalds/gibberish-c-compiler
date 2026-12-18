@@ -6,9 +6,9 @@
 
 [Gibberish](docs/language.md) 是一门静态类型语言，支持共享引用和模式匹配。源文件使用 `.gib` 扩展名。
 
-GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `gibc`，编译目标是可读的三地址码。
+GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `gibc`，计划生成 LLVM IR，并通过 LLVM 工具链和运行时生成可执行程序。
 
-**当前进度**　已实现[词法和语法分析](docs/grammar.md)，可以打印 Token 表格和[抽象语法树](docs/development.md#ast-打印)。语义检查和三地址码生成尚未实现。
+**当前进度**　已实现[词法和语法分析](docs/grammar.md)，可以打印 Token 表格和[抽象语法树](docs/development.md#ast-打印)。语义检查、LLVM IR 生成和运行时尚未实现。
 
 ## 构建与运行
 
@@ -38,7 +38,7 @@ Line  Col  Type             Lexeme
 
 | 文档                                   | 内容                                           |
 | -------------------------------------- | ---------------------------------------------- |
-| [首版实现范围提案](docs/mvp.md)        | 最小功能、验收程序和验收方法                   |
+| [首版实现范围提案](docs/mvp.md)        | 功能里程碑、验收程序和验收方法                 |
 | [Gibberish 语言指南](docs/language.md) | 从一个求和程序了解类型、绑定、控制流与模式匹配 |
 | [EBNF 文法](docs/grammar.md)           | 词法规则、产生式、解析歧义与语义约束           |
 | [IR 指令集](docs/ir.md)                | 值、栈槽、基本块与指令表                       |
