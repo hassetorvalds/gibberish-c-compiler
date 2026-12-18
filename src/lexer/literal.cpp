@@ -1,44 +1,19 @@
 #include "lexer/lexer.hpp"
 
+#include "utils/escape.hpp"
+
 #include <string_view>
 
 namespace gibc
 {
   void Lexer::scanEscape()
   {
-    const SourceLocation start = cursor;
-    advance(); // 反斜杠
-    if (atEnd())
-      fail(start, "incomplete escape");
-
-    constexpr std::string_view simple = "ntr0\\'\"";
-    if (simple.find(peek()) != std::string_view::npos)
-    {
-      advance();
-      return;
-    }
-
-    if (peek() != 'u')
-      fail(start, "unknown escape");
-    advance();
-    if (peek() != '{' || hexValue(peek(1)) < 0)
-      fail(start, "invalid Unicode escape");
-    advance();
-
-    char32_t value = 0;
-    while (peek() != '}')
-    {
-      const int digit = hexValue(peek());
-      if (digit < 0)
-        fail(start, "invalid Unicode escape");
-      value = value * 16 + digit;
-      if (value > 0x10FFFF)
-        fail(start, "invalid Unicode scalar");
-      advance();
-    }
-    if (!isUnicodeScalar(value))
-      fail(start, "invalid Unicode scalar");
-    advance();
+    const auto escape = decodeEscape(std::string_view(source).substr(cursor.offset));
+    if (escape.error)
+      fail(escape.error);
+    // 转义原文只含单行 ASCII 字符。
+    cursor.offset += escape.width;
+    cursor.column += escape.width;
   }
 
   TokenType Lexer::scanQuotedLiteral()

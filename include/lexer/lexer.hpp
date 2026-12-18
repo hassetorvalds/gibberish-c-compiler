@@ -36,8 +36,6 @@ namespace gibc
 
     static bool isIdentifierStart(char c);
     static bool isDigit(char c);
-    static int hexValue(char c);
-    static bool isUnicodeScalar(char32_t value);
 
     void skipTrivia();
     TokenType scanToken();

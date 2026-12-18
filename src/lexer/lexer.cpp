@@ -1,6 +1,7 @@
 #include "lexer/lexer.hpp"
 
 #include "utils/diagnostic.hpp"
+#include "utils/utf8.hpp"
 
 #include <utility>
 
@@ -22,32 +23,14 @@ namespace gibc
     return source[cursor.offset + ahead];
   }
 
-  bool Lexer::isUnicodeScalar(char32_t value)
-  {
-    return value <= 0x10FFFF && !(value >= 0xD800 && value <= 0xDFFF);
-  }
-
   std::size_t Lexer::utf8Width() const
   {
-    const auto first = static_cast<unsigned char>(peek());
-    if (first < 0x80)
+    if (static_cast<unsigned char>(peek()) < 0x80)
       return 1;
-    if (first < 0xC2 || first > 0xF4)
-      fail("invalid UTF-8");
-
-    const std::size_t width = first < 0xE0 ? 2 : first < 0xF0 ? 3 : 4;
-    char32_t value = first & (0x7F >> width);
-    for (std::size_t i = 1; i < width; ++i)
-    {
-      const auto byte = static_cast<unsigned char>(peek(i));
-      if ((byte & 0xC0) != 0x80)
-        fail("invalid UTF-8");
-      value = (value << 6) | (byte & 0x3F);
-    }
-    // 拒绝过长编码、代理码点和超出 Unicode 范围的值。
-    if ((width == 3 && value < 0x800) || (width == 4 && value < 0x10000) || !isUnicodeScalar(value))
-      fail("invalid UTF-8");
-    return width;
+    const auto scalar = decodeUtf8(std::string_view(source).substr(cursor.offset));
+    if (scalar.error)
+      fail(scalar.error);
+    return scalar.width;
   }
 
   void Lexer::advance()

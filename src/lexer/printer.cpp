@@ -1,43 +1,11 @@
 #include "lexer/printer.hpp"
 
+#include "utils/escape.hpp"
+
 #include <algorithm>
 #include <iomanip>
 #include <ostream>
 #include <string>
-#include <string_view>
-
-namespace
-{
-  // 控制字符只在显示时转义，保留源码中的引号、反斜杠和 UTF-8 文本。
-  void printLexeme(std::ostream &out, std::string_view lexeme)
-  {
-    constexpr char hex[] = "0123456789ABCDEF";
-    for (char c : lexeme)
-    {
-      const auto byte = static_cast<unsigned char>(c);
-      switch (c)
-      {
-      case '\n':
-        out << "\\n";
-        break;
-      case '\r':
-        out << "\\r";
-        break;
-      case '\t':
-        out << "\\t";
-        break;
-      case '\0':
-        out << "\\0";
-        break;
-      default:
-        if (byte < 0x20 || byte == 0x7F)
-          out << "\\x" << hex[byte >> 4] << hex[byte & 0xF];
-        else
-          out.put(c);
-      }
-    }
-  }
-}
 
 namespace gibc::lexer
 {
@@ -76,7 +44,7 @@ namespace gibc::lexer
       if (token.type == TokenType::END_OF_FILE)
         break;
       printColumns(token.range.begin.line, token.range.begin.column, tokenTypeName(token.type));
-      printLexeme(out, token.lexeme);
+      writeEscaped(out, token.lexeme, EscapeStyle::Lexeme);
       out << '\n';
     }
     out.flags(flags);

@@ -17,6 +17,8 @@ add_subdirectory(lib)
 add_library(gibc_core STATIC
     src/ast/printer.cpp
     src/utils/diagnostic.cpp
+    src/utils/utf8.cpp
+    src/utils/escape.cpp
     src/parser/token_stream.cpp
     src/parser/parser.cpp
     src/parser/statement.cpp

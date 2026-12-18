@@ -1,5 +1,8 @@
 #include "parser_impl.hpp"
 
+#include "utils/escape.hpp"
+#include "utils/utf8.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <string_view>
@@ -7,66 +10,6 @@
 namespace gibc::parser
 {
   using namespace ast;
-
-  namespace
-  {
-    // 词法器已验证 UTF-8、转义和字符长度。这里将原文还原成标量值。
-    char32_t readScalar(std::string_view &text)
-    {
-      const auto first = static_cast<unsigned char>(text.front());
-      text.remove_prefix(1);
-      if (first == '\\')
-      {
-        const char code = text.front();
-        text.remove_prefix(1);
-        switch (code)
-        {
-        case 'n':
-          return '\n';
-        case 'r':
-          return '\r';
-        case 't':
-          return '\t';
-        case '0':
-          return '\0';
-        case 'u':
-        {
-          const auto close = text.find('}');
-          std::uint32_t value = 0;
-          std::from_chars(text.data() + 1, text.data() + close, value, 16);
-          text.remove_prefix(close + 1);
-          return value;
-        }
-        default:
-          return code;
-        }
-      }
-      if (first < 0x80)
-        return first;
-      const int width = first < 0xE0 ? 2 : first < 0xF0 ? 3 : 4;
-      char32_t value = first & (0x7F >> width);
-      for (int i = 1; i < width; ++i)
-      {
-        value = (value << 6) | (text.front() & 0x3F);
-        text.remove_prefix(1);
-      }
-      return value;
-    }
-
-    void appendScalar(std::string &text, char32_t value)
-    {
-      if (value < 0x80)
-      {
-        text += static_cast<char>(value);
-        return;
-      }
-      const int width = value < 0x800 ? 2 : value < 0x10000 ? 3 : 4;
-      const int prefix = width == 2 ? 0xC0 : width == 3 ? 0xE0 : 0xF0;
-      text += static_cast<char>(prefix | (value >> (6 * (width - 1))));
-      for (int i = width - 2; i >= 0; --i)
-        text += static_cast<char>(0x80 | ((value >> (6 * i)) & 0x3F));
-    }
-  }
 
   std::size_t Parser::tupleIndex()
   {
@@ -115,7 +58,12 @@ namespace gibc::parser
     const auto &token = advance();
     auto text = std::string_view(token.lexeme).substr(1, token.lexeme.size() - 2);
     if (token.type == T::CHAR_LITERAL)
-      return std::make_unique<CharLiteral>(readScalar(text), token.range);
+    {
+      const auto scalar = !text.empty() && text.front() == '\\' ? decodeEscape(text) : decodeUtf8(text);
+      if (scalar.error)
+        fail(token.range.begin, scalar.error);
+      return std::make_unique<CharLiteral>(scalar.value, token.range);
+    }
 
     std::string value;
     value.reserve(text.size());
@@ -125,8 +73,11 @@ namespace gibc::parser
       value.append(text.substr(0, escape));
       if (escape == std::string_view::npos)
         break;
-      text.remove_prefix(escape);
-      appendScalar(value, readScalar(text));
+      const auto scalar = decodeEscape(text.substr(escape));
+      if (scalar.error)
+        fail(token.range.begin, scalar.error);
+      appendUtf8(value, scalar.value);
+      text.remove_prefix(escape + scalar.width);
     }
     return std::make_unique<StringLiteral>(std::move(value), token.range);
   }

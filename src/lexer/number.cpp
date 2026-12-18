@@ -7,23 +7,12 @@ namespace gibc
     return c >= '0' && c <= '9';
   }
 
-  int Lexer::hexValue(char c)
-  {
-    if (isDigit(c))
-      return c - '0';
-    if (c >= 'a' && c <= 'f')
-      return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F')
-      return c - 'A' + 10;
-    return -1;
-  }
-
   void Lexer::scanDigits(Radix radix)
   {
     const bool hexadecimal = radix == Radix::Hexadecimal;
     const auto valid = [hexadecimal](char c)
     {
-      return hexadecimal ? hexValue(c) >= 0 : isDigit(c);
+      return isDigit(c) || (hexadecimal && ((c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')));
     };
 
     if (peek() == '_')

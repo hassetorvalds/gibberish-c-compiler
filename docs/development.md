@@ -119,10 +119,14 @@ gibc::ast::Program example()
 
 公开头文件位于 [include/](../include/)，实现文件位于 [src/](../src/)。语义分析和 IR 生成仍待实现。
 
+`utils` 提供跨模块使用的类型和函数，不依赖 Lexer、Parser 或 AST。词法器和解析器共用 `decodeUtf8` 与 `decodeEscape`，分别负责跟踪源码位置和构造字面量。两个打印器共用 `writeEscaped`，由调用方选择输出风格。Token 保留原文中的引号和反斜杠，AST 则转义解码后的双引号和反斜杠，并用十六进制显示控制字符。
+
 | 模块 | 主要文件 | 职责 |
 | --- | --- | --- |
 | [utils](../include/utils/) | [source.hpp](../include/utils/source.hpp) | 定义源码位置和范围 |
 | [utils](../src/utils/) | [diagnostic.hpp](../include/utils/diagnostic.hpp)、[diagnostic.cpp](../src/utils/diagnostic.cpp) | 保存错误信息，按需格式化 |
+| [utils](../src/utils/) | [utf8.hpp](../include/utils/utf8.hpp)、[utf8.cpp](../src/utils/utf8.cpp) | 校验 Unicode 标量，解码和编码 UTF-8 |
+| [utils](../src/utils/) | [escape.hpp](../include/utils/escape.hpp)、[escape.cpp](../src/utils/escape.cpp) | 解码字面量转义，按打印风格转义文本 |
 | [parser](../src/parser/) | `token_stream.hpp/.cpp` | Token 前瞻、匹配与消费 |
 | [lexer](../src/lexer/) | [token.hpp](../include/lexer/token.hpp)、`token.cpp` | 定义 Token，提供类型名称和固定拼写查找 |
 | [lexer](../src/lexer/) | `lexer.hpp`、`lexer.cpp` | 跟踪游标和源码位置，选择扫描函数，构造 Token |

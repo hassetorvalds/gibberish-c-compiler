@@ -1,5 +1,7 @@
 #include "ast/printer.hpp"
 
+#include "utils/escape.hpp"
+
 #include <limits>
 #include <ostream>
 #include <stdexcept>
@@ -372,16 +374,7 @@ namespace gibc::ast
       void visit(const StringLiteral &literal) override
       {
         line() << "StringLiteral \"";
-        constexpr char hex[] = "0123456789ABCDEF";
-        for (unsigned char c : literal.value)
-        {
-          if (c == '"' || c == '\\')
-            out << '\\' << c;
-          else if (c < 0x20 || c == 0x7f)
-            out << "\\x" << hex[c >> 4] << hex[c & 15];
-          else
-            out << c;
-        }
+        writeEscaped(out, literal.value, EscapeStyle::StringLiteral);
         out << "\"\n";
       }
 
