@@ -27,9 +27,13 @@ namespace gibc::ast
     using Node::Node;
   };
 
+  enum class SimpleType;
+
   struct Expr : Node
   {
     using Node::Node;
+
+    std::optional<SimpleType> inferredType;
   };
 
   struct Pattern : Node

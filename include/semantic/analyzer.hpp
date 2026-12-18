@@ -4,6 +4,6 @@
 
 namespace gibc::semantic
 {
-  // 预留给 --check。成功时将所有名称绑定到符号编号，供 IR 生成使用。
+  // 成功时写入声明、引用的符号编号和表达式类型。诊断抛出后不能使用部分分析结果。
   void analyze(ast::Program &program);
 }

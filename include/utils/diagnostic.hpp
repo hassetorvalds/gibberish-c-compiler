@@ -11,7 +11,8 @@ namespace gibc
   enum class Stage
   {
     Lexer,
-    Parser
+    Parser,
+    Semantic
   };
 
   class Diagnostic : public std::runtime_error
