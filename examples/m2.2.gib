@@ -1,0 +1,12 @@
+// M2.2：while 循环与取模，累加 1 到 10 中的偶数。
+// 预期：total = 30，i = 11。
+fn main() {
+    var i = 1;
+    var total = 0;
+    while i <= 10 {
+        if i % 2 == 0 {
+            total = total + i;
+        }
+        i = i + 1;
+    }
+}

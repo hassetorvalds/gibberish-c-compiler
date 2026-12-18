@@ -1,0 +1,10 @@
+// M3.2：列表、索引写入和 for-in 遍历。
+// 预期：values = [2, 5, 6]，total = 13。
+fn main() {
+    let values = [2, 4, 6];
+    values[1] = 5;
+    var total = 0;
+    for value in values {
+        total = total + value;
+    }
+}

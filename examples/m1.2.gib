@@ -1,0 +1,11 @@
+// M1.2：可变绑定、赋值和块作用域中的同名遮蔽。
+// 预期：result = 16，外层 x = 10。
+fn main() {
+    var result = 0;
+    let x = 10;
+    {
+        let x = 3;
+        result = x * 2;
+    }
+    result = result + x;
+}

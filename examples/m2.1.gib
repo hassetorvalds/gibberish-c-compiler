@@ -1,0 +1,13 @@
+// M2.1：比较运算与 if / elif / else 分支。
+// 预期：result = 1。
+fn main() {
+    let n = 7;
+    var result = 0;
+    if n < 0 {
+        result = 0 - 1;
+    } elif n == 0 {
+        result = 0;
+    } else {
+        result = 1;
+    }
+}
