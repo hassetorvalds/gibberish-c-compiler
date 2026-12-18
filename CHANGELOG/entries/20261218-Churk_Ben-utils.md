@@ -8,7 +8,7 @@
 
 - 将 `common/source.hpp` 和 `common/diagnostic.hpp` 的包含路径改为 `utils/source.hpp` 和 `utils/diagnostic.hpp`。类型仍在 `gibc` 命名空间内。
 - `Diagnostic::what()` 只提供原因，位置通过 `location` 读取。将 `error.format(path)` 改为 `gibc::formatDiagnostic(error, path)`。`Stage` 仅保留 `Lexer` 与 `Parser`。
-- 词法测试的错误用例采用 `[错误原因, 行号, 列号]`。
+- 词法测试的错误用例使用 `offset`、`line` 和 `column` 记录预期位置，详见[编码规范检查记录](20261218-Churk_Ben-coding-guidelines.md)。
 
 ## 验收
 

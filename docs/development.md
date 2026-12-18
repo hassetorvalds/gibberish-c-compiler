@@ -144,7 +144,7 @@ gibc::ast::Program example()
 按[首页](../README.md)的命令构建。第三方头文件随源码提供，可离线构建。CLI11 采用 [BSD-3-Clause](../lib/CLI11/LICENSE)，[nlohmann/json 3.7.3](../lib/nlohmann/json.hpp) 的 MIT 许可见头文件开头。
 
 - [前端测试](../tests/test_frontend.cpp)覆盖源码范围、诊断、Token 流与 EOF 边界。
-- [词法测试](../tests/test_lexer.cpp)读取 [lexer_cases.json](../tests/lexer_cases.json)，成功用例核对 Token 列表，错误用例核对 `[错误原因, 行号, 列号]`。
+- [词法测试](../tests/test_lexer.cpp)读取 [lexer_cases.json](../tests/lexer_cases.json)。成功用例核对 Token 列表。错误用例检查词法阶段、非空原因和位置，`expected` 对象中的 `offset`、`line` 和 `column` 分别表示字节偏移、行号和列号。
 - [解析器测试](../tests/test_parser.cpp)覆盖源码范围、表达式优先级、模式、字面量和错误输入。
 - CMake 检测到 Python 3 后还会注册[命令行测试](../tests/test_cli.py)，将 [sum.gib](../examples/sum.gib) 的输出与 [sum.tokens](../tests/sum.tokens) 和 [sum.ast](../tests/sum.ast) 对照。
 - 只构建编译器时，在配置命令中加 `-DBUILD_TESTING=OFF`。使用 Visual Studio 等多配置生成器时，构建时加 `--config Debug`，在仓库根目录运行 `./build/Debug/gibc.exe --tokens examples/sum.gib`，再进入 `build/` 运行 `ctest -C Debug --output-on-failure`。

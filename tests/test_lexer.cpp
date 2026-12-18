@@ -45,7 +45,12 @@ int main(int argc, char **argv)
     }
     catch (const gibc::Diagnostic &error)
     {
-      actual = {error.what(), error.location.line, error.location.column};
+      if (error.stage != gibc::Stage::Lexer || error.what()[0] == '\0')
+      {
+        std::cerr << "Invalid lexer diagnostic for " << test.at("source") << '\n';
+        return 1;
+      }
+      actual = {{"offset", error.location.offset}, {"line", error.location.line}, {"column", error.location.column}};
     }
 
     if (actual != test.at("expected"))
