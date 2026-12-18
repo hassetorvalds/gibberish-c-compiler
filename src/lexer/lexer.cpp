@@ -42,7 +42,6 @@ namespace gibc
     cursor.offset += utf8Width();
     if (c == '\r' || c == '\n')
     {
-      // 每次消费一个标量值，CRLF 只换行一次。
       if (c != '\n' || cursor.offset < 2 || source[cursor.offset - 2] != '\r')
         ++cursor.line;
       cursor.column = 1;

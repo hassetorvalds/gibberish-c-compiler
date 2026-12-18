@@ -84,7 +84,6 @@ namespace gibc::ast
     SourceRange range;
   };
 
-  // 枚举载荷只允许位置字段或具名字段。
   struct VariantPayloadType : Type
   {
     using Type::Type;

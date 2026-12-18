@@ -7,7 +7,6 @@
 
 namespace gibc::ast
 {
-  // 裸名字始终引入新绑定。
   struct BindingPattern final : Pattern
   {
     explicit BindingPattern(Name name) : Pattern(name.range), name(std::move(name))
@@ -65,11 +64,10 @@ namespace gibc::ast
   struct FieldPattern
   {
     Name field;
-    PatternPtr binding; // 简写 x 展开为 x: x，字段和新绑定分别解析
+    PatternPtr binding;
     SourceRange range;
   };
 
-  // E::V() 与 E::V |:| 分别使用空位置模式和空记录模式。
   struct VariantPayloadPattern : Pattern
   {
     using Pattern::Pattern;

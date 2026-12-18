@@ -30,9 +30,9 @@ namespace gibc::ast
     }
 
     Name name;
-    std::optional<Receiver> receiver; // 仅 impl 内的方法允许接收者
+    std::optional<Receiver> receiver;
     std::vector<Param> params;
-    TypePtr returnType; // 省略时为 ()
+    TypePtr returnType;
     Block body;
 
     void accept(Visitor &visitor) const override

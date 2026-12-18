@@ -14,7 +14,7 @@ namespace gibc
   public:
     explicit Lexer(std::string text);
     Token nextToken();
-    std::vector<Token> tokenize(); // 从当前光标扫描到 EOF，包含 EOF
+    std::vector<Token> tokenize();
 
   private:
     enum class Radix

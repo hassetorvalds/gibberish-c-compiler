@@ -7,7 +7,6 @@
 
 namespace gibc::ast
 {
-  // 可参与模式匹配的字面量。单元值 () 只属于表达式。
   struct Literal : Expr
   {
     using Expr::Expr;
@@ -18,7 +17,6 @@ namespace gibc::ast
     using Literal::Literal;
   };
 
-  // 保存绝对值以容纳 -2^63，负号由一元运算或负数模式表示。
   struct IntegerLiteral final : NumericLiteral
   {
     explicit IntegerLiteral(std::uint64_t value, SourceRange range = {}) : NumericLiteral(range), value(value)
@@ -75,7 +73,6 @@ namespace gibc::ast
     }
   };
 
-  // 保存解码后的 UTF-8 文本。
   struct StringLiteral final : Literal
   {
     explicit StringLiteral(std::string value, SourceRange range = {}) : Literal(range), value(std::move(value))

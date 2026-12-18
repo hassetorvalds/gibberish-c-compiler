@@ -2,7 +2,6 @@
 
 namespace gibc::ast
 {
-  // 只读访问者。每种具体节点都有独立入口，新增节点时编译器会检查遗漏的重载。
   struct Visitor
   {
     virtual ~Visitor() = default;

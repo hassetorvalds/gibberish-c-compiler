@@ -10,7 +10,6 @@
 
 namespace gibc::ast
 {
-  // 所有多态节点共享源码范围。每个子节点由父节点独占。
   struct Node
   {
     explicit Node(SourceRange range = {}) : range(range)
@@ -54,7 +53,6 @@ namespace gibc::ast
   using StmtPtr = std::unique_ptr<Stmt>;
   using ItemPtr = std::unique_ptr<Item>;
 
-  // 名称解析前 symbol 为空。保留标识符本身的位置，便于精确诊断。
   using SymbolId = std::size_t;
 
   struct Name

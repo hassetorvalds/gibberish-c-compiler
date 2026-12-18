@@ -22,7 +22,7 @@ namespace gibc::ast
     BindingKind kind;
     PatternPtr pattern;
     ExprPtr initializer;
-    TypePtr annotation; // 可选，标注整个模式
+    TypePtr annotation;
 
     void accept(Visitor &visitor) const override
     {
@@ -40,7 +40,6 @@ namespace gibc::ast
     Mod
   };
 
-  // 目标位置的可写性由语义分析检查。
   struct AssignStmt final : Stmt
   {
     explicit AssignStmt(ExprPtr target, AssignOp op, ExprPtr value, SourceRange range = {})
@@ -58,7 +57,6 @@ namespace gibc::ast
     }
   };
 
-  // 包含作为语句的块、if 和 match，结果被丢弃。
   struct ExprStmt final : Stmt
   {
     explicit ExprStmt(ExprPtr expression, SourceRange range = {}) : Stmt(range), expression(std::move(expression))
@@ -120,7 +118,6 @@ namespace gibc::ast
     }
   };
 
-  // 裸 return 的 value 为空。
   struct ReturnStmt final : Stmt
   {
     explicit ReturnStmt(ExprPtr value, SourceRange range = {}) : Stmt(range), value(std::move(value))

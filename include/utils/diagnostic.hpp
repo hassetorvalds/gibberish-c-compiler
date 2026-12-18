@@ -14,7 +14,6 @@ namespace gibc
     Parser
   };
 
-  // what() 只返回错误原因，输出时再补充阶段和源码位置。
   class Diagnostic : public std::runtime_error
   {
   public:

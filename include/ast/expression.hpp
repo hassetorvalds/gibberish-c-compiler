@@ -9,7 +9,6 @@
 
 namespace gibc::ast
 {
-  // 独立成块的语句与表达式复用相同的块结构。tail 为空表示没有尾表达式。
   struct Block
   {
     std::vector<StmtPtr> statements;
@@ -114,7 +113,6 @@ namespace gibc::ast
     }
   };
 
-  // step 为空时默认步长为 1。
   struct RangeExpr final : Expr
   {
     explicit RangeExpr(ExprPtr start, ExprPtr end, bool inclusive, SourceRange range = {})
@@ -149,7 +147,6 @@ namespace gibc::ast
     }
   };
 
-  // 后缀表达式
   struct CallExpr final : Expr
   {
     explicit CallExpr(ExprPtr callee, SourceRange range = {}) : Expr(range), callee(std::move(callee))
@@ -158,7 +155,6 @@ namespace gibc::ast
 
     ExprPtr callee;
     std::vector<ExprPtr> arguments;
-    // 单字段位置变体要求尾随逗号，名称解析后再检查。
     bool trailingComma = false;
 
     void accept(Visitor &visitor) const override
@@ -215,11 +211,10 @@ namespace gibc::ast
     }
   };
 
-  // 容器和复合值
   struct FieldInit
   {
     Name field;
-    ExprPtr value; // 简写 x 展开为 x: x
+    ExprPtr value;
     SourceRange range;
   };
 
@@ -330,7 +325,7 @@ namespace gibc::ast
   struct IfExpr final : Expr
   {
     using Expr::Expr;
-    std::vector<IfBranch> branches; // 首项为 if，其后为 elif
+    std::vector<IfBranch> branches;
     std::optional<Block> otherwise;
 
     void accept(Visitor &visitor) const override
@@ -342,7 +337,7 @@ namespace gibc::ast
   struct MatchArm
   {
     PatternPtr pattern;
-    ExprPtr guard; // 可选
+    ExprPtr guard;
     ExprPtr result;
     SourceRange range;
   };
