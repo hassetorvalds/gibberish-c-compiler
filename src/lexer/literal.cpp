@@ -1,41 +1,36 @@
-#include "lexer/lexer.hpp"
+#include "scanner.hpp"
 
 #include "utils/escape.hpp"
 
-#include <string_view>
-
 namespace gibc::lexer
 {
-  void Lexer::scanEscape()
+  TokenType scanQuotedLiteral(Cursor &cursor)
   {
-    const auto escape = decodeEscape(std::string_view(source).substr(cursor.offset));
-    if (escape.error)
-      fail(escape.error);
-    // 转义原文只含单行 ASCII 字符。
-    cursor.offset += escape.width;
-    cursor.column += escape.width;
-  }
-
-  TokenType Lexer::scanQuotedLiteral()
-  {
-    const SourceLocation start = cursor;
-    const char quote = peek();
+    const auto start = cursor.position();
+    const char quote = cursor.peek();
     const bool character = quote == '\'';
-    advance();
+    cursor.advance();
     std::size_t count = 0;
-    while (peek() != quote)
+    while (cursor.peek() != quote)
     {
-      if (atEnd())
-        fail(start, character ? "unterminated character literal" : "unterminated string literal");
-      if (peek() == '\\')
-        scanEscape();
+      if (cursor.atEnd())
+        cursor.fail(start, character ? "unterminated character literal" : "unterminated string literal");
+      if (cursor.peek() == '\\')
+      {
+        const auto escape = decodeEscape(cursor.remaining());
+        if (escape.error)
+          cursor.fail(escape.error);
+        cursor.advanceAscii(escape.width);
+      }
       else
-        advance();
+      {
+        cursor.advance();
+      }
       ++count;
     }
     if (character && count != 1)
-      fail(start, "character literal must contain one Unicode scalar");
-    advance();
+      cursor.fail(start, "character literal must contain one Unicode scalar");
+    cursor.advance();
     return character ? TokenType::CHAR_LITERAL : TokenType::STRING_LITERAL;
   }
-} // namespace gibc::lexer
+}

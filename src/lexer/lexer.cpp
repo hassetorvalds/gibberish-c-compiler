@@ -1,65 +1,89 @@
 #include "lexer/lexer.hpp"
 
-#include "utils/diagnostic.hpp"
-#include "utils/utf8.hpp"
+#include "scanner.hpp"
 
 #include <utility>
 
 namespace gibc::lexer
 {
+  namespace
+  {
+    void skipTrivia(Cursor &cursor)
+    {
+      while (!cursor.atEnd())
+      {
+        const char c = cursor.peek();
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+        {
+          cursor.advance();
+          continue;
+        }
+        if (c != '/' || cursor.peek(1) != '/')
+          return;
+        while (!cursor.atEnd() && cursor.peek() != '\r' && cursor.peek() != '\n')
+          cursor.advance();
+      }
+    }
+
+    TokenType scanIdentifier(Cursor &cursor)
+    {
+      const auto text = cursor.remaining();
+      std::size_t length = 1;
+      while (isIdentifierStart(cursor.peek(length)) || isDigit(cursor.peek(length)))
+        ++length;
+      cursor.advanceAscii(length);
+      return fixedTokenType(text.substr(0, length)).value_or(TokenType::IDENTIFIER);
+    }
+
+    TokenType scanSymbol(Cursor &cursor)
+    {
+      // 最长的符号是 ..=。按最长匹配规则，>>= 拆成 > 和 >=。
+      auto prefix = cursor.remaining().substr(0, 3);
+      while (!prefix.empty())
+      {
+        if (const auto type = fixedTokenType(prefix))
+        {
+          cursor.advanceAscii(prefix.size());
+          return *type;
+        }
+        prefix.remove_suffix(1);
+      }
+
+      if (cursor.peek() == '&')
+        cursor.fail("unsupported operator &");
+      if (cursor.peek() == '\0')
+        cursor.fail("unexpected NUL character");
+      const auto scalar = cursor.remaining().substr(0, cursor.utf8Width());
+      cursor.fail("illegal character '" + std::string(scalar) + "'");
+    }
+
+    TokenType scanToken(Cursor &cursor, TokenType previous)
+    {
+      if (cursor.atEnd())
+        return TokenType::END_OF_FILE;
+      const char c = cursor.peek();
+      if (isIdentifierStart(c))
+        return scanIdentifier(cursor);
+      if (isDigit(c))
+        return previous == TokenType::DOT ? scanTupleIndex(cursor) : scanNumber(cursor);
+      if (c == '\'' || c == '"')
+        return scanQuotedLiteral(cursor);
+      return scanSymbol(cursor);
+    }
+  }
+
   Lexer::Lexer(std::string text) : source(std::move(text))
   {
   }
 
-  bool Lexer::atEnd() const
+  Token Lexer::nextToken()
   {
-    return cursor.offset >= source.size();
-  }
-
-  char Lexer::peek(std::size_t ahead) const
-  {
-    if (ahead >= source.size() - cursor.offset)
-      return '\0';
-    return source[cursor.offset + ahead];
-  }
-
-  std::size_t Lexer::utf8Width() const
-  {
-    if (static_cast<unsigned char>(peek()) < 0x80)
-      return 1;
-    const auto scalar = decodeUtf8(std::string_view(source).substr(cursor.offset));
-    if (scalar.error)
-      fail(scalar.error);
-    return scalar.width;
-  }
-
-  void Lexer::advance()
-  {
-    if (atEnd())
-      return;
-
-    const char c = peek();
-    cursor.offset += utf8Width();
-    if (c == '\r' || c == '\n')
-    {
-      if (c != '\n' || cursor.offset < 2 || source[cursor.offset - 2] != '\r')
-        ++cursor.line;
-      cursor.column = 1;
-    }
-    else
-    {
-      ++cursor.column;
-    }
-  }
-
-  void Lexer::fail(std::string_view message) const
-  {
-    fail(cursor, message);
-  }
-
-  void Lexer::fail(SourceLocation position, std::string_view message)
-  {
-    throw Diagnostic(Stage::Lexer, position, message);
+    Cursor cursor(source, position);
+    skipTrivia(cursor);
+    const auto start = position;
+    const auto type = scanToken(cursor, previousType);
+    previousType = type;
+    return {type, source.substr(start.offset, position.offset - start.offset), {start, position}};
   }
 
   std::vector<Token> Lexer::tokenize()
@@ -70,27 +94,5 @@ namespace gibc::lexer
       tokens.push_back(nextToken());
     } while (tokens.back().type != TokenType::END_OF_FILE);
     return tokens;
-  }
-
-  Token Lexer::nextToken()
-  {
-    skipTrivia();
-    const SourceLocation start = cursor;
-    const TokenType type = scanToken();
-    previousType = type;
-    return {type, source.substr(start.offset, cursor.offset - start.offset), {start, cursor}};
-  }
-
-  TokenType Lexer::scanToken()
-  {
-    if (atEnd())
-      return TokenType::END_OF_FILE;
-    if (isIdentifierStart(peek()))
-      return scanIdentifier();
-    if (isDigit(peek()))
-      return previousType == TokenType::DOT ? scanTupleIndex() : scanNumber();
-    if (peek() == '\'' || peek() == '"')
-      return scanQuotedLiteral();
-    return scanSymbol();
   }
 }

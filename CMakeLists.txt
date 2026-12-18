@@ -27,12 +27,10 @@ add_library(gibc_core STATIC
     src/parser/pattern.cpp
     src/lexer/printer.cpp
     src/lexer/token.cpp
+    src/lexer/cursor.cpp
     src/lexer/lexer.cpp
-    src/lexer/trivia.cpp
-    src/lexer/identifier.cpp
     src/lexer/number.cpp
     src/lexer/literal.cpp
-    src/lexer/operator.cpp
 )
 target_include_directories(gibc_core PUBLIC include)
 

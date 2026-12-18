@@ -1,82 +1,85 @@
-#include "lexer/lexer.hpp"
+#include "scanner.hpp"
 
 namespace gibc::lexer
 {
-  bool Lexer::isDigit(char c)
+  namespace
   {
-    return c >= '0' && c <= '9';
-  }
-
-  void Lexer::scanDigits(Radix radix)
-  {
-    const bool hexadecimal = radix == Radix::Hexadecimal;
-    const auto valid = [hexadecimal](char c)
+    enum class Radix
     {
-      return isDigit(c) || (hexadecimal && ((c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')));
+      Decimal,
+      Hexadecimal
     };
 
-    if (peek() == '_')
-      fail("invalid digit separator");
-    if (!valid(peek()))
-      fail(hexadecimal ? "expected hexadecimal digit" : "expected decimal digit");
-
-    while (valid(peek()))
+    void scanDigits(Cursor &cursor, Radix radix)
     {
-      advance();
-      if (peek() == '_')
+      const bool hexadecimal = radix == Radix::Hexadecimal;
+      const auto valid = [hexadecimal](char c)
       {
-        if (!valid(peek(1)))
-          fail("invalid digit separator");
-        advance();
+        return isDigit(c) || (hexadecimal && ((c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')));
+      };
+
+      if (cursor.peek() == '_')
+        cursor.fail("invalid digit separator");
+      if (!valid(cursor.peek()))
+        cursor.fail(hexadecimal ? "expected hexadecimal digit" : "expected decimal digit");
+
+      while (valid(cursor.peek()))
+      {
+        cursor.advance();
+        if (cursor.peek() == '_')
+        {
+          if (!valid(cursor.peek(1)))
+            cursor.fail("invalid digit separator");
+          cursor.advance();
+        }
       }
     }
   }
 
-  TokenType Lexer::scanTupleIndex()
+  TokenType scanTupleIndex(Cursor &cursor)
   {
-    while (isDigit(peek()))
-      advance();
-    if (isIdentifierStart(peek()))
-      fail("invalid tuple index");
+    while (isDigit(cursor.peek()))
+      cursor.advance();
+    if (isIdentifierStart(cursor.peek()))
+      cursor.fail("invalid tuple index");
     return TokenType::TUPLE_INDEX;
   }
 
-  TokenType Lexer::scanNumber()
+  TokenType scanNumber(Cursor &cursor)
   {
     TokenType type = TokenType::INTEGER_LITERAL;
-    if (peek() == '0' && peek(1) == 'x')
+    if (cursor.peek() == '0' && cursor.peek(1) == 'x')
     {
-      advance();
-      advance();
-      scanDigits(Radix::Hexadecimal);
+      cursor.advanceAscii(2);
+      scanDigits(cursor, Radix::Hexadecimal);
     }
     else
     {
-      scanDigits(Radix::Decimal);
+      scanDigits(cursor, Radix::Decimal);
       // 只在点号后有数字时进入小数部分，保留区间和成员访问。
-      if (peek() == '.' && peek(1) == '_' && isDigit(peek(2)))
+      if (cursor.peek() == '.' && cursor.peek(1) == '_' && isDigit(cursor.peek(2)))
       {
-        advance();
-        fail("invalid digit separator");
+        cursor.advance();
+        cursor.fail("invalid digit separator");
       }
-      if (peek() == '.' && isDigit(peek(1)))
+      if (cursor.peek() == '.' && isDigit(cursor.peek(1)))
       {
-        advance();
-        scanDigits(Radix::Decimal);
+        cursor.advance();
+        scanDigits(cursor, Radix::Decimal);
         type = TokenType::FLOAT_LITERAL;
       }
-      if (peek() == 'e' || peek() == 'E')
+      if (cursor.peek() == 'e' || cursor.peek() == 'E')
       {
-        advance();
-        if (peek() == '+' || peek() == '-')
-          advance();
-        scanDigits(Radix::Decimal);
+        cursor.advance();
+        if (cursor.peek() == '+' || cursor.peek() == '-')
+          cursor.advance();
+        scanDigits(cursor, Radix::Decimal);
         type = TokenType::FLOAT_LITERAL;
       }
     }
 
-    if (isIdentifierStart(peek()))
-      fail("invalid numeric suffix");
+    if (isIdentifierStart(cursor.peek()))
+      cursor.fail("invalid numeric suffix");
     return type;
   }
 }
