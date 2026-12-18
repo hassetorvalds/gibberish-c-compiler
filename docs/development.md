@@ -4,9 +4,11 @@
 
 ## 当前实现
 
-GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译器的 C++ 命名空间。[构建配置](../CMakeLists.txt)将词法器、解析器、诊断及 Token 和 AST 打印器编入 `gibc_core`。
+GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译器的 C++ 命名空间。[构建配置](../CMakeLists.txt)将编译驱动、词法器、解析器、诊断及 Token 和 AST 打印器编入 `gibc_core`。
 
 [命令行入口](../src/main.cpp)通过 [CLI11 2.7.2](../lib/CLI11/README.md) 读取一个源文件路径。默认模式 `--tokens` 只做词法分析，`--ast` 继续解析并打印语法树，两个选项互斥。示例使用 `.gib` 扩展名，命令行不限制文件后缀。运行 `gibc --help` 可查看参数。
+
+`main` 只负责参数解析，把输出选项表映射为 `driver::Options`。CLI 的输出选项组最多允许选择一种模式；新增模式时扩展 `driver::Output`、选项表和驱动中的编译分派。[编译驱动](../include/driver.hpp)负责源码读取、执行所需阶段和统一诊断，`run(options, out, errors)` 接收输出流并返回退出码，不依赖 CLI11 或全局标准流。仅打印 Token 时不进入解析阶段；各阶段完成后才调用对应打印器。
 
 词法器按 UTF-8 读取源码，行列号从 1 开始。列按 Unicode 标量值计数，制表符占一列，CR、LF 和 CRLF 各算一次换行。Token 保留源码原文，包括引号、转义和数字分隔符。扫描成功后，命令行一次性输出全部 Token。出现词法错误时，程序将文件名、错误原因和位置写入标准错误流，并以非零状态退出。
 
@@ -114,6 +116,7 @@ gibc::ast::Program example()
 
 | 模块 | 主要文件 | 职责 |
 | --- | --- | --- |
+| 编译驱动 | [driver.hpp](../include/driver.hpp)、[driver.cpp](../src/driver.cpp) | 接收编译选项，读取源码，调度编译阶段并处理诊断 |
 | [utils](../include/utils/) | [source.hpp](../include/utils/source.hpp) | 定义源码位置和范围 |
 | [utils](../src/utils/) | [diagnostic.hpp](../include/utils/diagnostic.hpp)、[diagnostic.cpp](../src/utils/diagnostic.cpp) | 保存错误信息，按需格式化 |
 | [utils](../src/utils/) | [utf8.hpp](../include/utils/utf8.hpp)、[utf8.cpp](../src/utils/utf8.cpp) | 校验 Unicode 标量，解码和编码 UTF-8 |
