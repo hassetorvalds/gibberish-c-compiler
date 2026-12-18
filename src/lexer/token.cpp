@@ -1,5 +1,6 @@
 #include "lexer/token.hpp"
 
+#include <array>
 #include <iterator>
 #include <unordered_map>
 
@@ -9,101 +10,130 @@ namespace gibc::lexer
   {
     struct TokenInfo
     {
+      TokenType type;
       std::string_view name;
       std::string_view spelling;
     };
 
-    // 与 TokenType 的枚举顺序一致，空字符串表示没有固定拼写。
+    // 类型名取自枚举标识符，空字符串表示没有固定拼写。
+#define TOKEN(type, spelling) {TokenType::type, #type, spelling}
     constexpr TokenInfo tokens[] = {
-      {"END_OF_FILE", ""},
-      {"IDENTIFIER", ""},
-      {"INTEGER_LITERAL", ""},
-      {"FLOAT_LITERAL", ""},
-      {"CHAR_LITERAL", ""},
-      {"STRING_LITERAL", ""},
-      {"TUPLE_INDEX", ""},
+      TOKEN(END_OF_FILE, ""),
+      TOKEN(IDENTIFIER, ""),
+      TOKEN(INTEGER_LITERAL, ""),
+      TOKEN(FLOAT_LITERAL, ""),
+      TOKEN(CHAR_LITERAL, ""),
+      TOKEN(STRING_LITERAL, ""),
+      TOKEN(TUPLE_INDEX, ""),
 
-      {"WILDCARD", "_"},
-      {"TRUE_LITERAL", "true"},
-      {"FALSE_LITERAL", "false"},
+      TOKEN(WILDCARD, "_"),
+      TOKEN(TRUE_LITERAL, "true"),
+      TOKEN(FALSE_LITERAL, "false"),
 
-      {"KW_LET", "let"},
-      {"KW_VAR", "var"},
-      {"KW_CONST", "const"},
-      {"KW_FN", "fn"},
-      {"KW_STRUCT", "struct"},
-      {"KW_ENUM", "enum"},
-      {"KW_IMPL", "impl"},
-      {"KW_IF", "if"},
-      {"KW_ELIF", "elif"},
-      {"KW_ELSE", "else"},
-      {"KW_WHILE", "while"},
-      {"KW_LOOP", "loop"},
-      {"KW_FOR", "for"},
-      {"KW_IN", "in"},
-      {"KW_MATCH", "match"},
-      {"KW_RETURN", "return"},
-      {"KW_BREAK", "break"},
-      {"KW_CONTINUE", "continue"},
-      {"KW_SELF", "self"},
-      {"KW_AS", "as"},
+      TOKEN(KW_LET, "let"),
+      TOKEN(KW_VAR, "var"),
+      TOKEN(KW_CONST, "const"),
+      TOKEN(KW_FN, "fn"),
+      TOKEN(KW_STRUCT, "struct"),
+      TOKEN(KW_ENUM, "enum"),
+      TOKEN(KW_IMPL, "impl"),
+      TOKEN(KW_IF, "if"),
+      TOKEN(KW_ELIF, "elif"),
+      TOKEN(KW_ELSE, "else"),
+      TOKEN(KW_WHILE, "while"),
+      TOKEN(KW_LOOP, "loop"),
+      TOKEN(KW_FOR, "for"),
+      TOKEN(KW_IN, "in"),
+      TOKEN(KW_MATCH, "match"),
+      TOKEN(KW_RETURN, "return"),
+      TOKEN(KW_BREAK, "break"),
+      TOKEN(KW_CONTINUE, "continue"),
+      TOKEN(KW_SELF, "self"),
+      TOKEN(KW_AS, "as"),
 
-      {"TYPE_I32", "i32"},
-      {"TYPE_U32", "u32"},
-      {"TYPE_I64", "i64"},
-      {"TYPE_F64", "f64"},
-      {"TYPE_BOOL", "bool"},
-      {"TYPE_CHAR", "char"},
-      {"TYPE_STR", "str"},
-      {"TYPE_LIST", "list"},
-      {"TYPE_DICT", "dict"},
+      TOKEN(TYPE_I32, "i32"),
+      TOKEN(TYPE_U32, "u32"),
+      TOKEN(TYPE_I64, "i64"),
+      TOKEN(TYPE_F64, "f64"),
+      TOKEN(TYPE_BOOL, "bool"),
+      TOKEN(TYPE_CHAR, "char"),
+      TOKEN(TYPE_STR, "str"),
+      TOKEN(TYPE_LIST, "list"),
+      TOKEN(TYPE_DICT, "dict"),
 
-      {"PLUS", "+"},
-      {"MINUS", "-"},
-      {"STAR", "*"},
-      {"SLASH", "/"},
-      {"PERCENT", "%"},
-      {"EQUAL_EQUAL", "=="},
-      {"BANG_EQUAL", "!="},
-      {"LESS", "<"},
-      {"LESS_EQUAL", "<="},
-      {"GREATER", ">"},
-      {"GREATER_EQUAL", ">="},
-      {"AND_AND", "&&"},
-      {"OR_OR", "||"},
-      {"BANG", "!"},
-      {"ASSIGN", "="},
-      {"PLUS_ASSIGN", "+="},
-      {"MINUS_ASSIGN", "-="},
-      {"STAR_ASSIGN", "*="},
-      {"SLASH_ASSIGN", "/="},
-      {"PERCENT_ASSIGN", "%="},
-      {"COLON", ":"},
-      {"ARROW", "->"},
-      {"FAT_ARROW", "=>"},
-      {"RANGE", ".."},
-      {"RANGE_INCLUSIVE", "..="},
+      TOKEN(PLUS, "+"),
+      TOKEN(MINUS, "-"),
+      TOKEN(STAR, "*"),
+      TOKEN(SLASH, "/"),
+      TOKEN(PERCENT, "%"),
+      TOKEN(EQUAL_EQUAL, "=="),
+      TOKEN(BANG_EQUAL, "!="),
+      TOKEN(LESS, "<"),
+      TOKEN(LESS_EQUAL, "<="),
+      TOKEN(GREATER, ">"),
+      TOKEN(GREATER_EQUAL, ">="),
+      TOKEN(AND_AND, "&&"),
+      TOKEN(OR_OR, "||"),
+      TOKEN(BANG, "!"),
+      TOKEN(ASSIGN, "="),
+      TOKEN(PLUS_ASSIGN, "+="),
+      TOKEN(MINUS_ASSIGN, "-="),
+      TOKEN(STAR_ASSIGN, "*="),
+      TOKEN(SLASH_ASSIGN, "/="),
+      TOKEN(PERCENT_ASSIGN, "%="),
+      TOKEN(COLON, ":"),
+      TOKEN(ARROW, "->"),
+      TOKEN(FAT_ARROW, "=>"),
+      TOKEN(RANGE, ".."),
+      TOKEN(RANGE_INCLUSIVE, "..="),
 
-      {"LPAREN", "("},
-      {"RPAREN", ")"},
-      {"LBRACKET", "["},
-      {"RBRACKET", "]"},
-      {"LBRACE", "{"},
-      {"RBRACE", "}"},
-      {"COMMA", ","},
-      {"SEMICOLON", ";"},
-      {"DOT", "."},
-      {"DOUBLE_COLON", "::"},
-      {"PIPE", "|"},
+      TOKEN(LPAREN, "("),
+      TOKEN(RPAREN, ")"),
+      TOKEN(LBRACKET, "["),
+      TOKEN(RBRACKET, "]"),
+      TOKEN(LBRACE, "{"),
+      TOKEN(RBRACE, "}"),
+      TOKEN(COMMA, ","),
+      TOKEN(SEMICOLON, ";"),
+      TOKEN(DOT, "."),
+      TOKEN(DOUBLE_COLON, "::"),
+      TOKEN(PIPE, "|"),
     };
+#undef TOKEN
 
-    static_assert(std::size(tokens) == static_cast<std::size_t>(TokenType::PIPE) + 1);
+    constexpr auto names = []
+    {
+      std::array<std::string_view, static_cast<std::size_t>(TokenType::COUNT)> result{};
+      for (const auto &token : tokens)
+        result[static_cast<std::size_t>(token.type)] = token.name;
+      return result;
+    }();
+
+    constexpr bool validTokens()
+    {
+      if (std::size(tokens) != names.size())
+        return false;
+      for (auto name : names)
+        if (name.empty())
+          return false;
+      for (std::size_t i = 0; i < std::size(tokens); ++i)
+      {
+        if (tokens[i].spelling.empty())
+          continue;
+        for (std::size_t j = 0; j < i; ++j)
+          if (tokens[i].spelling == tokens[j].spelling)
+            return false;
+      }
+      return true;
+    }
+
+    static_assert(validTokens(), "每种 Token 必须登记一次，固定拼写不能重复");
   }
 
   std::string_view tokenTypeName(TokenType type)
   {
     const auto index = static_cast<std::size_t>(type);
-    return index < std::size(tokens) ? tokens[index].name : "<invalid token>";
+    return index < names.size() ? names[index] : "<invalid token>";
   }
 
   std::optional<TokenType> fixedTokenType(std::string_view spelling)
@@ -111,10 +141,10 @@ namespace gibc::lexer
     static const auto types = []
     {
       std::unordered_map<std::string_view, TokenType> result;
-      for (std::size_t i = 0; i < std::size(tokens); ++i)
+      for (const auto &token : tokens)
       {
-        if (!tokens[i].spelling.empty())
-          result.emplace(tokens[i].spelling, static_cast<TokenType>(i));
+        if (!token.spelling.empty())
+          result.emplace(token.spelling, token.type);
       }
       return result;
     }();

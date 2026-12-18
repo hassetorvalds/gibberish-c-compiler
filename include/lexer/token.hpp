@@ -1,6 +1,7 @@
 #pragma once
 
 #include "utils/source.hpp"
+
 #include <optional>
 #include <string>
 #include <string_view>
@@ -95,6 +96,9 @@ namespace gibc::lexer
     DOT,
     DOUBLE_COLON,
     PIPE,
+
+    // 枚举上界，不作为词法单元返回。
+    COUNT
   };
 
   std::string_view tokenTypeName(TokenType type);

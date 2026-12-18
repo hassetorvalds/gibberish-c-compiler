@@ -4,13 +4,17 @@
 
 内部游标统一处理 UTF-8、换行和位置更新。空白、注释、标识符与符号在扫描入口处处理，数字和带引号的字面量各自独立扫描。
 
+Token 信息表按枚举值关联名称和固定拼写。编译时检查漏项、重复类型和重复拼写。`TokenType::COUNT` 仅标记枚举上界，扫描器仍返回原有的 75 种 Token。
+
 ## 迁移
 
 将 `gibc` 下的 `Lexer`、`Token`、`TokenType`、`tokenTypeName` 和 `fixedTokenType` 改用 `gibc::lexer` 限定。头文件路径和命令行用法保持不变。解析器、测试和开发指南示例已同步更新。
 
 ## 验收
 
-- `cmake --build build --parallel 6` 构建成功。
-- `ctest --test-dir build --output-on-failure` 通过词法、命令行、前端、AST 和解析器共 5 组测试。
+- MinGW 下执行 `cmake --build build --parallel 6` 和 `ctest --test-dir build --output-on-failure`，5 组测试全部通过。
+- MSVC 开发环境下执行 `cmake --build out/build/x64-debug --parallel 6` 和 `ctest --test-dir out/build/x64-debug --output-on-failure`，5 组测试全部通过。
+- 对照重构前后的 `gibc --tokens` 和 `gibc --ast`。112 份输入包含现有词法用例、求和示例、元组索引、换行、转义和非法 UTF-8，224 次对照的退出码、标准输出和标准错误均一致。
+- 在临时副本中反转 75 条 Token 记录，重新编译并运行 `lexer_test tests/lexer_cases.json`，全部通过。分别引入遗漏、重复类型和重复拼写，均触发编译期断言。
 
 贡献者为 Churk_Ben，使用 Codex 协助。关联 PR 待补充。

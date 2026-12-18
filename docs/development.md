@@ -14,7 +14,7 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 `gibc::lexer::Lexer::nextToken()` 每次返回一个 `gibc::lexer::Token`，直到 `TokenType::END_OF_FILE`。解析器可以直接匹配 `token.type`，例如 `TokenType::KW_LET`、`TokenType::TYPE_I32` 或 `TokenType::PLUS_ASSIGN`。`token.lexeme` 持有原文，词法器销毁后仍可读取。
 
-[token.hpp](../include/lexer/token.hpp) 直接列出 `TokenType` 的枚举项。[token.cpp](../src/lexer/token.cpp) 按枚举顺序保存类型名和固定拼写。增删或调整枚举项时，需要同步更新这张表。没有固定拼写的 Token 和 EOF 使用空字符串。
+[token.hpp](../include/lexer/token.hpp) 显式列出 `TokenType`。新增类型时，在 `COUNT` 之前添加枚举项，并在 [token.cpp](../src/lexer/token.cpp) 中登记类型与拼写，例如 `TOKEN(KW_LET, "let")`。没有固定拼写的 Token 和 EOF 使用空字符串。类型名取自枚举标识符，登记顺序不影响查找。编译期会检查类型是否遗漏、重复，以及固定拼写是否冲突。
 
 ### 前端接口
 
