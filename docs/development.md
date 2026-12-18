@@ -121,7 +121,7 @@ auto program = parseExample();
 gibc::semantic::analyze(program);
 ```
 
-每次调用创建独立的内部 `Analyzer`，持有[符号表](../include/semantic/symbol_table.hpp)，负责语义规则、AST 标注和统一的 `fail()` 诊断入口。符号表只管理作用域、分配编号并存储和查找符号，不修改 AST 或生成诊断。`insert(name, declaration, kind, type)` 返回符号引用及是否插入成功；同层重名时返回已有符号且不消耗编号，由分析器报告重名及原声明位置。
+每次调用创建独立的内部 `Analyzer`，持有[符号表](../include/semantic/symbol_table.hpp)，负责语义规则、AST 标注和统一的 `fail()` 诊断入口。符号表只管理作用域、分配编号并存储和查找符号，不修改 AST 或生成诊断。`insert(name, kind, type)` 从只读的 `ast::Name` 读取名字与声明位置，返回符号引用及是否插入成功；同层重名时返回已有符号且不消耗编号，由分析器报告重名及原声明位置。
 
 名字从当前作用域逐层向外查找，同层不得重复声明。先检查初始化式，再登记新绑定，因此 `let x = x;` 不能引用它自己。作用域退出后不复用符号编号，符号引用和指针不能在其所属作用域退出后继续使用。
 

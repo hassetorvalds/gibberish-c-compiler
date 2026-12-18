@@ -68,7 +68,7 @@ namespace gibc::semantic
 
     void Analyzer::declare(Name &name, SymbolKind kind, SimpleType type)
     {
-      const auto [symbol, inserted] = symbols.insert(name.text, name.range, kind, type);
+      const auto [symbol, inserted] = symbols.insert(name, kind, type);
       if (!inserted)
       {
         const auto previous = symbol.declaration.begin;
