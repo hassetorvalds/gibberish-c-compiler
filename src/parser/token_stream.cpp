@@ -11,8 +11,11 @@ namespace gibc::parser
   TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
   {
     if (tokens.empty() || tokens.back().type != TokenType::END_OF_FILE ||
-        std::any_of(tokens.begin(), tokens.end() - 1, [](const Token &token)
-                    { return token.type == TokenType::END_OF_FILE; }))
+        std::any_of(tokens.begin(), tokens.end() - 1,
+                    [](const Token &token)
+                    {
+                      return token.type == TokenType::END_OF_FILE;
+                    }))
       throw std::invalid_argument("TokenStream requires exactly one EOF at the end");
   }
 

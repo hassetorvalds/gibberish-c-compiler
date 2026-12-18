@@ -1,11 +1,14 @@
-int main() {
-    int i = 1;
-    int sum = 0;
-    while (i <= 10) {
-        if (i % 2 == 0) {
-            sum = sum + i;
-        }
-        i = i + 1;
+int main()
+{
+  int i = 1;
+  int sum = 0;
+  while (i <= 10)
+  {
+    if (i % 2 == 0)
+    {
+      sum = sum + i;
     }
-    return sum;
+    i = i + 1;
+  }
+  return sum;
 }

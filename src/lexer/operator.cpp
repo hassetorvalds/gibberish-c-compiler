@@ -4,7 +4,7 @@ namespace gibc
 {
   TokenType Lexer::scanSymbol()
   {
-    // 最长的符号是 ..=。逐步缩短前缀，确保 >>= 拆成 > 和 >=。
+    // 最长的符号是 ..=。按最长匹配规则，>>= 拆成 > 和 >=。
     auto prefix = std::string_view(source).substr(cursor.offset, 3);
     while (!prefix.empty())
     {

@@ -85,8 +85,8 @@ namespace
     TokenStream stream(tokens);
     require(tokens.size() == 1 && stream.atEnd(), "comment-only input");
     checkPosition(stream.peek().range.begin, 12, 2, 1);
-    for (const std::vector<Token> &invalid : std::vector<std::vector<Token>>{
-           {}, {Token{TokenType::IDENTIFIER, "x", {}}}, {tokens.back(), tokens.back()}})
+    for (const std::vector<Token> &invalid :
+         std::vector<std::vector<Token>>{{}, {Token{TokenType::IDENTIFIER, "x", {}}}, {tokens.back(), tokens.back()}})
     {
       try
       {
