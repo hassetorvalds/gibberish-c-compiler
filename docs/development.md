@@ -39,7 +39,7 @@ gibc::ast::Program parseExample()
 
 ### 语法分析
 
-公共头文件 [parser.hpp](../include/parser/parser.hpp) 只声明 `parse(tokens)`。内部头文件 [parser_impl.hpp](../src/parser/parser_impl.hpp) 定义 `Parser` 及其私有类型，供解析器的实现文件共享，调用方不依赖内部声明。
+公共头文件 [parser.hpp](../include/parser/parser.hpp) 只声明 `parse(tokens)`。内部头文件 [parser_impl.hpp](../src/parser/parser_impl.hpp) 平铺声明 `TokenStream`、`CommaList` 和 `Parser`，供解析器的实现文件共享，调用方不依赖内部声明。构造函数和成员函数的实现放在对应的 `.cpp` 中；`Parser` 内的辅助类型、语法规则和状态字段分别集中排列。
 
 `Parser` 按[文法](grammar.md)递归下降。每次解析使用独立的内部 Token 流。遇到 `list<i32>=` 时，[Token 流](../src/parser/parser.cpp)将 `>=` 的两个字符分别交给类型规则和赋值规则，保留各自的源码范围，原 Token 列表保持不变。
 

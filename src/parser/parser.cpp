@@ -15,6 +15,20 @@ namespace gibc::parser
     return Parser(tokens).program();
   }
 
+  Parser::Parser(const std::vector<Token> &tokens) : stream(tokens)
+  {
+  }
+
+  Program Parser::program()
+  {
+    Program result{};
+    result.range.begin = stream.position();
+    while (!stream.atEnd())
+      result.items.push_back(item());
+    result.range.end = stream.position();
+    return result;
+  }
+
   Name Parser::name()
   {
     const auto &token = stream.expect(T::Identifier);
@@ -29,33 +43,7 @@ namespace gibc::parser
     return {std::move(owner), std::move(member), stream.rangeFrom(start)};
   }
 
-  Program Parser::program()
-  {
-    Program result{};
-    result.range.begin = stream.position();
-    while (!stream.atEnd())
-      result.items.push_back(item());
-    result.range.end = stream.position();
-    return result;
-  }
-
-  bool Parser::CommaList::next()
-  {
-    if (first)
-    {
-      first = false;
-      return !stream.match(close);
-    }
-    if (!stream.match(T::Comma))
-    {
-      stream.expect(close);
-      return false;
-    }
-    trailing = stream.match(close);
-    return !trailing;
-  }
-
-  Parser::CommaList Parser::fields(T close)
+  CommaList Parser::fields(T close)
   {
     // 空结构体写作 {}，空记录写作 |:|。
     if (close == T::Pipe)
@@ -68,24 +56,28 @@ namespace gibc::parser
     return {stream, close};
   }
 
-  const Token &Parser::TokenStream::peek(std::size_t ahead) const
+  TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
+  {
+  }
+
+  const Token &TokenStream::peek(std::size_t ahead) const
   {
     if (split && ahead == 0)
       return assignment;
     return tokens[index + ahead];
   }
 
-  bool Parser::TokenStream::atEnd() const
+  bool TokenStream::atEnd() const
   {
     return index == tokens.size();
   }
 
-  bool Parser::TokenStream::check(TokenType type, std::size_t ahead) const
+  bool TokenStream::check(TokenType type, std::size_t ahead) const
   {
     return ahead < tokens.size() - index && peek(ahead).type == type;
   }
 
-  const Token &Parser::TokenStream::advance()
+  const Token &TokenStream::advance()
   {
     const Token &current = peek();
     split = false;
@@ -93,7 +85,7 @@ namespace gibc::parser
     return current;
   }
 
-  bool Parser::TokenStream::match(TokenType type)
+  bool TokenStream::match(TokenType type)
   {
     if (!check(type))
       return false;
@@ -101,30 +93,30 @@ namespace gibc::parser
     return true;
   }
 
-  const Token &Parser::TokenStream::expect(TokenType type)
+  const Token &TokenStream::expect(TokenType type)
   {
     if (!check(type))
       expected(tokenTypeName(type));
     return advance();
   }
 
-  void Parser::TokenStream::expected(std::string_view what) const
+  void TokenStream::expected(std::string_view what) const
   {
     const auto actual = atEnd() ? "end of input" : tokenTypeName(peek().type);
     fail("expected " + std::string(what) + ", got " + std::string(actual));
   }
 
-  void Parser::TokenStream::fail(std::string_view message) const
+  void TokenStream::fail(std::string_view message) const
   {
     fail(position(), message);
   }
 
-  void Parser::TokenStream::fail(SourceLocation position, std::string_view message)
+  void TokenStream::fail(SourceLocation position, std::string_view message)
   {
     throw Diagnostic(Stage::Parser, position, message);
   }
 
-  void Parser::TokenStream::expectTypeClose()
+  void TokenStream::expectTypeClose()
   {
     if (!check(TokenType::GreaterEqual))
     {
@@ -137,17 +129,43 @@ namespace gibc::parser
     split = true;
   }
 
-  SourceLocation Parser::TokenStream::position() const
+  SourceLocation TokenStream::position() const
   {
     if (atEnd())
       return tokens.empty() ? SourceLocation{} : tokens.back().range.end;
     return peek().range.begin;
   }
 
-  SourceRange Parser::TokenStream::rangeFrom(SourceLocation start) const
+  SourceRange TokenStream::rangeFrom(SourceLocation start) const
   {
     if (split)
       return {start, assignment.range.begin};
     return {start, index == 0 ? position() : tokens[index - 1].range.end};
   }
+
+  CommaList::CommaList(TokenStream &stream, TokenType close) : stream(stream), close(close)
+  {
+  }
+
+  bool CommaList::next()
+  {
+    if (first)
+    {
+      first = false;
+      return !stream.match(close);
+    }
+    if (!stream.match(TokenType::Comma))
+    {
+      stream.expect(close);
+      return false;
+    }
+    trailing = stream.match(close);
+    return !trailing;
+  }
+
+  bool CommaList::trailingComma() const
+  {
+    return trailing;
+  }
+
 }

@@ -1,10 +1,10 @@
 # 整理语法分析模块
 
-公共头文件 `include/parser/parser.hpp` 只声明 `parse(tokens)`，`src/parser/parser_impl.hpp` 集中定义内部 `Parser` 及其私有类型。
+公共头文件 `include/parser/parser.hpp` 只声明 `parse(tokens)`。`src/parser/parser_impl.hpp` 平铺声明内部的 `TokenStream`、`CommaList` 和 `Parser`，构造函数和成员函数的实现放在 `.cpp` 中。`Parser` 按入口、辅助类型、语法规则和状态字段组织声明，通过内部可访问的构造函数与 `program()` 提供解析能力，无需将入口函数声明为友元。
 
 解析器由七个源文件实现。`parser.cpp` 提供入口、Token 操作和公共规则；`parser_statement.cpp` 集中处理块、关键字语句、赋值、表达式语句和尾表达式，并负责块与字典的消歧；`parser_expression.cpp` 按优先级、一元、后缀和基本表达式组织解析流程。顶层项、类型、模式和字面量各自保留独立实现文件。
 
-每次解析使用一个私有的 `TokenStream`。语法规则通过流读取 Token、记录源码范围和报告诊断。拆分 `>=` 只需一个可复用的赋值号，类型范围仍结束在两个字符之间。
+每个 `Parser` 私有持有一个 `TokenStream`。语法规则通过流读取 Token、记录源码范围和报告诊断。拆分 `>=` 只需一个可复用的赋值号，类型范围仍结束在两个字符之间。
 
 Token 序列只保存实际 Token，解析器按索引与序列长度判断是否结束。空序列表示空程序；输入无需额外结束标记，入口不再遍历列表校验 EOF。
 
@@ -46,5 +46,10 @@ Token 序列只保存实际 Token，解析器按索引与序列长度判断是�
 - 使用 `c++ -std=c++17 -Iinclude .cache/parser-eof-review/check.cpp build/libgibc_core.a -o .cache/parser-eof-review/check.exe` 编译临时接口检查程序并运行，通过空序列、仅注释输入、重复读取结束状态、逐个读取后继续批量扫描、程序源码范围、`>=` 拆分及缺少表达式时的诊断位置检查。检查依据为 Token、AST 和诊断字段，未断言诊断文本，未新增仓库测试套件。
 - 对 36 份临时输入分别运行调整前后构建的 `--tokens` 和 `--ast`。20 份解析成功、16 份报错；MinGW 和 MSVC 的 Token 输出、AST 输出与退出码均与调整前一致。输入耗尽时的诊断位置按上述新约定独立检查。
 - 开发指南中的两个 C++ 示例通过 `c++ -std=c++17 -Iinclude -fsyntax-only -x c++ -`，文档相对链接检查通过。当前源码中不再引用 `EndOfFile` 或 `END_OF_FILE`；旧版语言归档和历史验收记录保留其原有约定。
+
+内部头文件声明整理的验收：
+
+- 执行 `cmake --build build --parallel 6` 和 Visual Studio 开发环境下的 `cmake --build out/build/x64-debug --parallel 6`，均成功；`clang-format --dry-run --Werror src/parser/parser_impl.hpp src/parser/parser.cpp` 通过。
+- 复用此前的 36 份临时输入，对照整理前后构建的 `--ast`，MinGW 和 MSVC 的 AST 输出与退出码均一致。未新增文件或测试，公开解析接口和文法保持不变。
 
 贡献者为 Churk_Ben，使用 Codex 协助。关联 PR 待补充。
