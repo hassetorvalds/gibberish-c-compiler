@@ -121,7 +121,9 @@ auto program = parseExample();
 gibc::semantic::analyze(program);
 ```
 
-每次分析创建独立的[符号表](../include/semantic/symbol_table.hpp)。名字从当前作用域逐层向外查找，同层不得重复声明。先检查初始化式，再登记新绑定，因此 `let x = x;` 不能引用它自己。作用域退出后不复用符号编号。
+每次调用创建独立的内部 `Analyzer`，持有[符号表](../include/semantic/symbol_table.hpp)，负责语义规则、AST 标注和统一的 `fail()` 诊断入口。符号表只管理作用域、分配编号并存储和查找符号，不修改 AST 或生成诊断。`insert(name, declaration, kind, type)` 返回符号引用及是否插入成功；同层重名时返回已有符号且不消耗编号，由分析器报告重名及原声明位置。
+
+名字从当前作用域逐层向外查找，同层不得重复声明。先检查初始化式，再登记新绑定，因此 `let x = x;` 不能引用它自己。作用域退出后不复用符号编号，符号引用和指针不能在其所属作用域退出后继续使用。
 
 分析成功后，函数名与绑定名的 `Name::symbol` 保存声明编号，`VariableExpr::symbol` 指向相应声明，`Expr::inferredType` 保存表达式的静态类型。后续阶段只消费成功分析的 AST。分析失败时已写入的部分结果不保证完整。
 

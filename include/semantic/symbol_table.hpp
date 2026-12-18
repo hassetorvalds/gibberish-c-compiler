@@ -4,6 +4,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace gibc::semantic
@@ -28,8 +29,10 @@ namespace gibc::semantic
     void enterScope();
     void leaveScope();
 
-    // 仅检查当前层重名，成功后将程序内唯一的编号写回声明。
-    void declare(ast::Name &name, SymbolKind kind, ast::SimpleType type);
+    // 返回当前层的新符号或同名已有符号，以及是否插入成功；仅成功时分配编号。
+    // 返回的引用和查找所得指针在所属作用域退出或符号表销毁后失效。
+    std::pair<const Symbol &, bool> insert(const std::string &name, SourceRange declaration, SymbolKind kind,
+                                           ast::SimpleType type);
     const Symbol *lookup(const std::string &name) const;
 
   private:

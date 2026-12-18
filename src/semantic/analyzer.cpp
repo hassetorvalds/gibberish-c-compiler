@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <string_view>
 
 namespace gibc::semantic
@@ -13,18 +14,38 @@ namespace gibc::semantic
 
   namespace
   {
-    [[noreturn]] void fail(SourceRange range, std::string_view message)
-    {
-      throw Diagnostic(Stage::Semantic, range.begin, message);
-    }
-
     bool isBuiltin(const Type &type, SimpleType expected)
     {
       const auto *builtin = dynamic_cast<const BuiltinType *>(&type);
       return builtin && builtin->kind == expected;
     }
 
-    FnItem &entryPoint(Program &program)
+    class Analyzer
+    {
+    public:
+      void analyze(Program &program);
+
+    private:
+      [[noreturn]] static void fail(SourceRange range, std::string_view message);
+      static FnItem &entryPoint(Program &program);
+
+      void declare(Name &name, SymbolKind kind, SimpleType type);
+      SimpleType resolveVariable(VariableExpr &variable) const;
+      SimpleType checkBinary(BinaryExpr &binary);
+      SimpleType inferType(Expr &expr);
+      SimpleType checkExpression(Expr &expr);
+      void checkDeclaration(DeclStmt &decl);
+      SimpleType checkBlock(Block &block);
+
+      SymbolTable symbols;
+    };
+
+    void Analyzer::fail(SourceRange range, std::string_view message)
+    {
+      throw Diagnostic(Stage::Semantic, range.begin, message);
+    }
+
+    FnItem &Analyzer::entryPoint(Program &program)
     {
       if (program.items.empty())
         fail(program.range, "missing entry function 'main'");
@@ -45,7 +66,19 @@ namespace gibc::semantic
       return *fn;
     }
 
-    SimpleType resolveVariable(VariableExpr &variable, const SymbolTable &symbols)
+    void Analyzer::declare(Name &name, SymbolKind kind, SimpleType type)
+    {
+      const auto [symbol, inserted] = symbols.insert(name.text, name.range, kind, type);
+      if (!inserted)
+      {
+        const auto previous = symbol.declaration.begin;
+        fail(name.range, "duplicate declaration of '" + name.text + "', first declared at " +
+                           std::to_string(previous.line) + ":" + std::to_string(previous.column));
+      }
+      name.symbol = symbol.id;
+    }
+
+    SimpleType Analyzer::resolveVariable(VariableExpr &variable) const
     {
       const auto *symbol = symbols.lookup(variable.name);
       if (!symbol)
@@ -56,18 +89,16 @@ namespace gibc::semantic
       return symbol->type;
     }
 
-    SimpleType checkExpression(Expr &expr, const SymbolTable &symbols);
-
-    SimpleType checkBinary(BinaryExpr &binary, const SymbolTable &symbols)
+    SimpleType Analyzer::checkBinary(BinaryExpr &binary)
     {
       switch (binary.op)
       {
       case BinaryOp::Add:
       case BinaryOp::Sub:
       case BinaryOp::Mul:
-        if (checkExpression(*binary.left, symbols) != SimpleType::I32)
+        if (checkExpression(*binary.left) != SimpleType::I32)
           fail(binary.left->range, "expected i32 operand");
-        if (checkExpression(*binary.right, symbols) != SimpleType::I32)
+        if (checkExpression(*binary.right) != SimpleType::I32)
           fail(binary.right->range, "expected i32 operand");
         return SimpleType::I32;
       default:
@@ -75,7 +106,7 @@ namespace gibc::semantic
       }
     }
 
-    SimpleType inferType(Expr &expr, const SymbolTable &symbols)
+    SimpleType Analyzer::inferType(Expr &expr)
     {
       if (const auto *integer = dynamic_cast<const IntegerLiteral *>(&expr))
       {
@@ -84,9 +115,9 @@ namespace gibc::semantic
         return SimpleType::I32;
       }
       if (auto *variable = dynamic_cast<VariableExpr *>(&expr))
-        return resolveVariable(*variable, symbols);
+        return resolveVariable(*variable);
       if (auto *binary = dynamic_cast<BinaryExpr *>(&expr))
-        return checkBinary(*binary, symbols);
+        return checkBinary(*binary);
       if (dynamic_cast<const BoolLiteral *>(&expr))
         return SimpleType::Bool;
       if (dynamic_cast<const UnitLiteral *>(&expr))
@@ -94,13 +125,13 @@ namespace gibc::semantic
       fail(expr.range, "unsupported expression");
     }
 
-    SimpleType checkExpression(Expr &expr, const SymbolTable &symbols)
+    SimpleType Analyzer::checkExpression(Expr &expr)
     {
-      expr.inferredType = inferType(expr, symbols);
+      expr.inferredType = inferType(expr);
       return *expr.inferredType;
     }
 
-    void checkDeclaration(DeclStmt &decl, SymbolTable &symbols)
+    void Analyzer::checkDeclaration(DeclStmt &decl)
     {
       if (decl.kind != BindingKind::Let)
         fail(decl.range, "only 'let' declarations are supported");
@@ -111,13 +142,13 @@ namespace gibc::semantic
         fail(decl.annotation->range, "only i32 bindings are supported");
 
       // 初始化式只能引用声明前可见的名字。
-      const auto type = checkExpression(*decl.initializer, symbols);
+      const auto type = checkExpression(*decl.initializer);
       if (type != SimpleType::I32)
         fail(decl.initializer->range, "expected i32 initializer");
-      symbols.declare(binding->name, SymbolKind::Local, type);
+      declare(binding->name, SymbolKind::Local, type);
     }
 
-    SimpleType checkBlock(Block &block, SymbolTable &symbols)
+    SimpleType Analyzer::checkBlock(Block &block)
     {
       symbols.enterScope();
       for (auto &statement : block.statements)
@@ -125,20 +156,24 @@ namespace gibc::semantic
         auto *decl = dynamic_cast<DeclStmt *>(statement.get());
         if (!decl)
           fail(statement->range, "only 'let' declarations are supported");
-        checkDeclaration(*decl, symbols);
+        checkDeclaration(*decl);
       }
-      const auto type = block.tail ? checkExpression(*block.tail, symbols) : SimpleType::Unit;
+      const auto type = block.tail ? checkExpression(*block.tail) : SimpleType::Unit;
       symbols.leaveScope();
       return type;
+    }
+
+    void Analyzer::analyze(Program &program)
+    {
+      auto &main = entryPoint(program);
+      declare(main.name, SymbolKind::Function, SimpleType::Unit);
+      if (checkBlock(main.body) != SimpleType::Unit)
+        fail(main.body.tail->range, "'main' must return ()");
     }
   }
 
   void analyze(Program &program)
   {
-    SymbolTable symbols;
-    auto &main = entryPoint(program);
-    symbols.declare(main.name, SymbolKind::Function, SimpleType::Unit);
-    if (checkBlock(main.body, symbols) != SimpleType::Unit)
-      fail(main.body.tail->range, "'main' must return ()");
+    Analyzer{}.analyze(program);
   }
 }

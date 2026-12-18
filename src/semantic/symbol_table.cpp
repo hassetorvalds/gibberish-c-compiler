@@ -1,7 +1,5 @@
 #include "semantic/symbol_table.hpp"
 
-#include "utils/diagnostic.hpp"
-
 #include <cassert>
 
 namespace gibc::semantic
@@ -17,17 +15,13 @@ namespace gibc::semantic
     scopes.pop_back();
   }
 
-  void SymbolTable::declare(ast::Name &name, SymbolKind kind, ast::SimpleType type)
+  std::pair<const Symbol &, bool> SymbolTable::insert(const std::string &name, SourceRange declaration, SymbolKind kind,
+                                                      ast::SimpleType type)
   {
-    const auto [entry, inserted] = scopes.back().emplace(name.text, Symbol{nextId, name.range, kind, type});
-    if (!inserted)
-    {
-      const auto previous = entry->second.declaration.begin;
-      throw Diagnostic(Stage::Semantic, name.range.begin,
-                       "duplicate declaration of '" + name.text + "', first declared at " +
-                         std::to_string(previous.line) + ":" + std::to_string(previous.column));
-    }
-    name.symbol = nextId++;
+    const auto [entry, inserted] = scopes.back().emplace(name, Symbol{nextId, declaration, kind, type});
+    if (inserted)
+      ++nextId;
+    return {entry->second, inserted};
   }
 
   const Symbol *SymbolTable::lookup(const std::string &name) const
