@@ -4,6 +4,7 @@
 #include "lexer/lexer.hpp"
 #include "lexer/printer.hpp"
 #include "parser/parser.hpp"
+#include "semantic/analyzer.hpp"
 #include "utils/diagnostic.hpp"
 
 #include <fstream>
@@ -37,6 +38,12 @@ namespace gibc::driver
       case Output::Ast:
         ast::print(parser::parse(tokens), out);
         break;
+      case Output::Check:
+      {
+        auto program = parser::parse(tokens);
+        semantic::analyze(program);
+        break;
+      }
       }
     }
   }

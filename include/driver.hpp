@@ -8,7 +8,8 @@ namespace gibc::driver
   enum class Output
   {
     Tokens,
-    Ast
+    Ast,
+    Check
   };
 
   struct Options
