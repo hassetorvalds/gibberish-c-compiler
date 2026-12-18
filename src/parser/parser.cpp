@@ -1,4 +1,4 @@
-#include "parser_impl.hpp"
+#include "parser/parser.hpp"
 
 namespace gibc::parser
 {
@@ -33,7 +33,7 @@ namespace gibc::parser
     return result;
   }
 
-  bool CommaList::next()
+  bool Parser::CommaList::next()
   {
     if (first)
     {
@@ -49,7 +49,7 @@ namespace gibc::parser
     return !trailing;
   }
 
-  CommaList Parser::fields(T close)
+  Parser::CommaList Parser::fields(T close)
   {
     // 空结构体写作 {}，空记录写作 |:|。
     if (close == T::Pipe)

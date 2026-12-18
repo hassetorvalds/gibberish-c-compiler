@@ -1,4 +1,4 @@
-#include "parser_impl.hpp"
+#include "parser/parser.hpp"
 
 namespace gibc::parser
 {
@@ -6,6 +6,8 @@ namespace gibc::parser
 
   namespace
   {
+    using T = lexer::TokenType;
+
     std::optional<SimpleType> simpleType(T token)
     {
       switch (token)

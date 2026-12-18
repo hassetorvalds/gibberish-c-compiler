@@ -24,52 +24,28 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 ```cpp
 #include "lexer/lexer.hpp"
-#include "parser/token_stream.hpp"
+#include "parser/parser.hpp"
 
-void example()
+gibc::ast::Program parseExample()
 {
-  using gibc::lexer::TokenType;
-  const auto tokens = gibc::lexer::Lexer("let x = 1;").tokenize();
-  gibc::parser::TokenStream stream(tokens);
-  const auto &start = stream.expect(TokenType::KwLet);
-  const auto &name = stream.expect(TokenType::Identifier);
-  stream.expect(TokenType::Assign);
-  stream.expect(TokenType::IntegerLiteral);
-  const auto &end = stream.expect(TokenType::Semicolon);
-  stream.expect(TokenType::EndOfFile);
-
-  // name.lexeme 为 "x"，声明的范围为 [0, 10)。
-  // 构造 AST 时复制名字和范围，避免保留对 Token 的引用。
-  // gibc::SourceRange range{start.range.begin, end.range.end};
+  const auto tokens = gibc::lexer::Lexer("fn main() { let x = 1; }").tokenize();
+  return gibc::parser::parse(tokens);
 }
 ```
 
-`Lexer::tokenize()` 从当前光标扫描到结束，结果包含唯一的末尾 EOF。[TokenStream](../include/parser/token_stream.hpp) 借用这份列表。列表必须比流和返回的引用存活更久，期间不要修改列表。拆分 `>=` 产生的赋值号由流保存，其引用只在流存活期间有效。
-
-| 操作 | 行为 |
-| --- | --- |
-| `peek(n)` | 查看后面第 n 个 Token，默认 0 表示当前项，越界返回 EOF |
-| `check(type)`、`atEnd()` | 检查当前类型或是否到达 EOF，不移动 |
-| `advance()` | 返回当前项并前进，遇 EOF 停留在原处 |
-| `match(type)` | 匹配时消费并返回 true，失败返回 false，适合可选项 |
-| `expect(type)` | 匹配时返回并消费当前项，失败在当前位置抛出语法诊断 |
-| `expectTypeClose()` | 消费容器类型的 `>`，遇到 `>=` 时留下 `=`，原 Token 列表不变 |
-| `position()`、`previousEnd()` | 分别返回当前项的起点和已消费部分的终点 |
-| `rangeFrom(start)` | 返回从 `start` 到 `previousEnd()` 的左闭右开范围 |
-
-每次调用 `parser::parse(tokens)` 都会创建一个独立的 `Parser`。它持有一个 `TokenStream`，各条语法规则共用这条流。解析节点时先用 `stream.position()` 记录起点，消费完最后一个符号后用 `stream.rangeFrom(start)` 取得范围。
-
-词法器和解析器用 `fail(message)` 在当前位置报错，也可用 `fail(location, message)` 指定位置。解析器的 `expected(what)` 会补充当前 Token 的类型。
+`Lexer::tokenize()` 从当前位置扫描到结束，结果包含唯一的末尾 EOF。[`gibc::parser::parse(tokens)`](../include/parser/parser.hpp) 在调用期间借用这份列表。返回的 AST 独立于 Token 和源码。手工构造 Token 列表时，若 EOF 缺失、重复或不在末尾，解析入口会抛出 `std::invalid_argument`。
 
 [Diagnostic](../include/utils/diagnostic.hpp) 通过 `stage`、`location` 和 `what()` 分别提供编译阶段、源码位置和错误原因。命令行捕获首个诊断，用 [formatDiagnostic(error, path)](../src/utils/diagnostic.cpp) 生成完整消息，例如 `demo.gib: Parser error: expected SEMICOLON, got END_OF_FILE at 1:10`。
 
 ### 语法分析
 
-[Parser](../src/parser/parser_impl.hpp) 按[文法](grammar.md)递归下降。每条规则消费自己的结束符。逗号列表由 `CommaList::next()` 消费逗号和结束符，循环体只读取一个元素。调用表达式在循环结束后读取 `trailingComma()`，供名称解析判断单字段位置变体的实参写法。
+[Parser](../include/parser/parser.hpp) 按[文法](grammar.md)递归下降。每次解析使用独立的内部 Token 流。遇到 `list<i32>=` 时，[Token 流](../src/parser/parser_token_stream.cpp)将 `>=` 的两个字符分别交给类型规则和赋值规则，保留各自的源码范围，原 Token 列表保持不变。
 
-[表达式](../src/parser/expression.cpp)按优先级解析二元运算。右操作数只吸收优先级更高的运算，同级运算留给当前层从左向右处理。比较和区间各自禁止连续使用。控制流头部使用 `ExprContext::Header`，把紧跟名字的左花括号留给后面的块。括号内部恢复普通表达式规则。
+每条规则消费自己的结束符。逗号列表由 `CommaList::next()` 消费逗号和结束符，循环体只读取一个元素。调用表达式在循环结束后读取 `trailingComma()`，供名称解析判断单字段位置变体的实参写法。
 
-[块和字典](../src/parser/block.cpp)共用左花括号。表达式位置的 `{:}` 表示空字典。首个 `OrExpr` 后紧跟冒号时，它是字典的第一个键。否则继续解析区间、赋值或块尾表达式。例如 `{ 0..10:2 }` 中的冒号引出步长。
+[表达式](../src/parser/parser_expression.cpp)按优先级解析二元运算。右操作数只吸收优先级更高的运算，同级运算留给当前层从左向右处理。比较和区间各自禁止连续使用。控制流头部使用 `ExprContext::Header`，把紧跟名字的左花括号留给后面的块。括号内部恢复普通表达式规则。
+
+[块和字典](../src/parser/parser_block.cpp)共用左花括号。表达式位置的 `{:}` 表示空字典。首个 `OrExpr` 后紧跟冒号时，它是字典的第一个键。否则继续解析区间、赋值或块尾表达式。例如 `{ 0..10:2 }` 中的冒号引出步长。
 
 `ParsedExpr` 在解析期间记录表达式独立成句时能否省略分号。独立的块、`if` 和 `match` 可以省略分号，分组、调用和运算会形成新的表达式。换行本身不结束表达式。例如 `if c { return 0; } -1` 会解析为减法，要让 `-1` 成为块尾表达式，应写成 `if c { return 0; }; -1`。
 
@@ -147,12 +123,12 @@ gibc::ast::Program example()
 | [lexer](../src/lexer/) | [cursor.hpp](../include/lexer/cursor.hpp)、`cursor.cpp` | 持有源码，按字节前瞻，按 Unicode 标量前进，提供源码切片 |
 | [lexer](../src/lexer/) | `number.cpp`、`literal.cpp` | 扫描数字与元组位置，检查字符、字符串和转义 |
 | [lexer](../src/lexer/) | `printer.hpp/.cpp` | 排版 Token 表格，转义原文中的控制字符 |
-| [parser](../src/parser/) | `token_stream.hpp/.cpp` | Token 前瞻、匹配与消费 |
-| [parser](../src/parser/) | `parser.hpp`、`parser_impl.hpp`、`parser.cpp` | 提供解析入口，读取名称、路径和逗号分隔的列表 |
-| [parser](../src/parser/) | `item.cpp`、`type.cpp` | 解析顶层项、方法、类型和变体载荷 |
-| [parser](../src/parser/) | `block.cpp`、`statement.cpp` | 区分块与字典，解析语句和块尾表达式 |
-| [parser](../src/parser/) | `expression.cpp`、`primary.cpp` | 解析运算、后缀和基本表达式 |
-| [parser](../src/parser/) | `literal.cpp`、`pattern.cpp` | 解码字面量和元组下标，解析模式 |
+| [parser](../src/parser/) | [parser.hpp](../include/parser/parser.hpp)、`parser.cpp` | 定义解析器，提供解析入口，读取名称、路径和逗号分隔的列表 |
+| [parser](../src/parser/) | `parser_token_stream.cpp` | Token 前瞻、匹配与消费 |
+| [parser](../src/parser/) | `parser_item.cpp`、`parser_type.cpp` | 解析顶层项、方法、类型和变体载荷 |
+| [parser](../src/parser/) | `parser_block.cpp`、`parser_statement.cpp` | 区分块与字典，解析语句和块尾表达式 |
+| [parser](../src/parser/) | `parser_expression.cpp`、`parser_expression_primary.cpp` | 解析运算、后缀和基本表达式 |
+| [parser](../src/parser/) | `parser_literal.cpp`、`parser_pattern.cpp` | 解码字面量和元组下标，解析模式 |
 | [ast](../include/ast/) | `ast.hpp`、`node.hpp`、`visitor.hpp`、`printer.hpp`、`printer.cpp` | 定义带源码位置的节点，打印语法树 |
 | [semantic](../src/semantic/) | `symbol_table.hpp/.cpp`、`analyzer.hpp/.cpp` | 管理作用域，绑定名称，检查语义约束 |
 | [ir](../src/ir/) | `ir.hpp`、`generator.hpp/.cpp`、`statement.cpp`、`expression.cpp`、`printer.hpp/.cpp` | 定义中间表示，分配临时变量和标签，生成并打印指令 |
@@ -161,7 +137,7 @@ gibc::ast::Program example()
 
 按[首页](../README.md)的命令构建。第三方头文件随源码提供，可离线构建。CLI11 采用 [BSD-3-Clause](../lib/CLI11/LICENSE)，[nlohmann/json 3.7.3](../lib/nlohmann/json.hpp) 的 MIT 许可见头文件开头。
 
-- [前端测试](../tests/test_frontend.cpp)覆盖源码范围、诊断、Token 流与 EOF 边界。
+- [前端测试](../tests/test_frontend.cpp)检查源码范围、词法和语法诊断、空程序与末尾 EOF 约束。
 - [词法测试](../tests/test_lexer.cpp)读取 [lexer_cases.json](../tests/lexer_cases.json)。成功用例核对 Token 列表。错误用例检查词法阶段、非空原因和位置，`expected` 对象中的 `offset`、`line` 和 `column` 分别表示字节偏移、行号和列号。
 - [解析器测试](../tests/test_parser.cpp)覆盖源码范围、表达式优先级、模式、字面量和错误输入。
 - CMake 检测到 Python 3 后还会注册[命令行测试](../tests/test_cli.py)，将 [sum.gib](../examples/sum.gib) 的输出与 [sum.tokens](../tests/sum.tokens) 和 [sum.ast](../tests/sum.ast) 对照。

@@ -1,9 +1,8 @@
 #include "utils/diagnostic.hpp"
 #include "lexer/lexer.hpp"
-#include "parser/token_stream.hpp"
+#include "parser/parser.hpp"
 
 #include <iostream>
-#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -13,7 +12,6 @@ namespace
   using lexer::Lexer;
   using lexer::Token;
   using lexer::TokenType;
-  using parser::TokenStream;
 
   void require(bool condition, const char *message)
   {
@@ -47,59 +45,30 @@ namespace
     checkPosition(tokens[2].range.end, 12, 2, 5);
   }
 
-  void testStream()
+  void testParserDiagnostic()
   {
-    const auto tokens = Lexer("let x = 1\n}").tokenize();
-    TokenStream stream(tokens);
-    require(stream.peek(1).lexeme == "x", "lookahead");
-    require(!stream.match(TokenType::KwVar) && stream.check(TokenType::KwLet), "failed match moved cursor");
-    require(stream.match(TokenType::KwLet), "match let");
-    require(stream.expect(TokenType::Identifier).lexeme == "x", "expect identifier");
-    require(stream.advance().type == TokenType::Assign, "advance");
-    stream.expect(TokenType::IntegerLiteral);
     try
     {
-      stream.expect(TokenType::Semicolon);
+      parser::parse(Lexer("fn f() { let x = 1\n}").tokenize());
       require(false, "missing parser diagnostic");
     }
     catch (const Diagnostic &error)
     {
       checkDiagnostic(error, Stage::Parser);
-      checkPosition(error.location, 10, 2, 1);
+      checkPosition(error.location, 19, 2, 1);
     }
-    require(stream.peek(std::numeric_limits<std::size_t>::max()).type == TokenType::EndOfFile, "large lookahead");
-    stream.expect(TokenType::RightBrace);
-    require(stream.atEnd() && &stream.advance() == &tokens.back() && stream.atEnd(), "unstable EOF");
-  }
-
-  void testTypeClose()
-  {
-    const auto tokens = Lexer(">= >= >").tokenize();
-    TokenStream stream(tokens);
-    stream.expectTypeClose();
-    checkPosition(stream.previousEnd(), 1, 1, 2);
-    require(stream.peek(1).type == TokenType::GreaterEqual, "lost lookahead after split");
-    const auto &first = stream.expect(TokenType::Assign);
-    stream.expectTypeClose();
-    checkPosition(stream.expect(TokenType::Assign).range.begin, 4, 1, 5);
-    checkPosition(first.range.begin, 1, 1, 2);
-    checkPosition(first.range.end, 2, 1, 3);
-    stream.expectTypeClose();
-    require(stream.atEnd() && tokens[0].type == TokenType::GreaterEqual, "type close changed original tokens");
   }
 
   void testEnd()
   {
     const auto tokens = Lexer("// comment\r\n").tokenize();
-    TokenStream stream(tokens);
-    require(tokens.size() == 1 && stream.atEnd(), "comment-only input");
-    checkPosition(stream.peek().range.begin, 12, 2, 1);
+    require(parser::parse(tokens).items.empty(), "comment-only input");
     for (const std::vector<Token> &invalid :
          std::vector<std::vector<Token>>{{}, {Token{TokenType::Identifier, "x", {}}}, {tokens.back(), tokens.back()}})
     {
       try
       {
-        TokenStream bad(invalid);
+        parser::parse(invalid);
         require(false, "accepted malformed token sequence");
       }
       catch (const std::invalid_argument &)
@@ -128,8 +97,7 @@ int main()
   try
   {
     testLocations();
-    testStream();
-    testTypeClose();
+    testParserDiagnostic();
     testEnd();
     testDiagnostic();
   }

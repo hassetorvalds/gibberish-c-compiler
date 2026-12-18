@@ -1,4 +1,4 @@
-#include "parser/token_stream.hpp"
+#include "parser/parser.hpp"
 
 #include "utils/diagnostic.hpp"
 
@@ -11,7 +11,7 @@ namespace gibc::parser
   using lexer::Token;
   using lexer::TokenType;
 
-  TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
+  Parser::TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
   {
     if (tokens.empty() || tokens.back().type != TokenType::EndOfFile ||
         std::any_of(tokens.begin(), tokens.end() - 1,
@@ -22,26 +22,26 @@ namespace gibc::parser
       throw std::invalid_argument("TokenStream requires exactly one EOF at the end");
   }
 
-  const Token &TokenStream::peek(std::size_t ahead) const
+  const Token &Parser::TokenStream::peek(std::size_t ahead) const
   {
     if (split && ahead == 0)
-      return assignments.back();
+      return assignment;
     if (ahead >= tokens.size() - index)
       return tokens.back();
     return tokens[index + ahead];
   }
 
-  bool TokenStream::atEnd() const
+  bool Parser::TokenStream::atEnd() const
   {
     return check(TokenType::EndOfFile);
   }
 
-  bool TokenStream::check(TokenType type) const
+  bool Parser::TokenStream::check(TokenType type) const
   {
     return peek().type == type;
   }
 
-  const Token &TokenStream::advance()
+  const Token &Parser::TokenStream::advance()
   {
     const Token &current = peek();
     split = false;
@@ -50,7 +50,7 @@ namespace gibc::parser
     return current;
   }
 
-  bool TokenStream::match(TokenType type)
+  bool Parser::TokenStream::match(TokenType type)
   {
     if (!check(type))
       return false;
@@ -58,56 +58,50 @@ namespace gibc::parser
     return true;
   }
 
-  const Token &TokenStream::expect(TokenType type)
+  const Token &Parser::TokenStream::expect(TokenType type)
   {
     if (!check(type))
       expected(tokenTypeName(type));
     return advance();
   }
 
-  void TokenStream::expected(std::string_view what) const
+  void Parser::TokenStream::expected(std::string_view what) const
   {
     fail("expected " + std::string(what) + ", got " + std::string(tokenTypeName(peek().type)));
   }
 
-  void TokenStream::fail(std::string_view message) const
+  void Parser::TokenStream::fail(std::string_view message) const
   {
     fail(position(), message);
   }
 
-  void TokenStream::fail(SourceLocation position, std::string_view message)
+  void Parser::TokenStream::fail(SourceLocation position, std::string_view message)
   {
     throw Diagnostic(Stage::Parser, position, message);
   }
 
-  void TokenStream::expectTypeClose()
+  void Parser::TokenStream::expectTypeClose()
   {
     if (!check(TokenType::GreaterEqual))
     {
       expect(TokenType::Greater);
       return;
     }
-    auto range = peek().range;
-    ++range.begin.offset;
-    ++range.begin.column;
-    assignments.push_back({TokenType::Assign, "=", range});
+    assignment.range = peek().range;
+    ++assignment.range.begin.offset;
+    ++assignment.range.begin.column;
     split = true;
   }
 
-  SourceLocation TokenStream::position() const
+  SourceLocation Parser::TokenStream::position() const
   {
     return peek().range.begin;
   }
 
-  SourceRange TokenStream::rangeFrom(SourceLocation start) const
-  {
-    return {start, previousEnd()};
-  }
-
-  SourceLocation TokenStream::previousEnd() const
+  SourceRange Parser::TokenStream::rangeFrom(SourceLocation start) const
   {
     if (split)
-      return assignments.back().range.begin;
-    return index == 0 ? position() : tokens[index - 1].range.end;
+      return {start, assignment.range.begin};
+    return {start, index == 0 ? position() : tokens[index - 1].range.end};
   }
 }

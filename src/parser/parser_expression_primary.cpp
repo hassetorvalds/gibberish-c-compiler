@@ -1,10 +1,10 @@
-#include "parser_impl.hpp"
+#include "parser/parser.hpp"
 
 namespace gibc::parser
 {
   using namespace ast;
 
-  ParsedExpr Parser::primary(ExprContext context)
+  Parser::ParsedExpr Parser::primary(ExprContext context)
   {
     switch (stream.peek().type)
     {

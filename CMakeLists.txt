@@ -19,16 +19,16 @@ add_library(gibc_core STATIC
     src/utils/diagnostic.cpp
     src/utils/utf8.cpp
     src/utils/escape.cpp
-    src/parser/token_stream.cpp
     src/parser/parser.cpp
-    src/parser/item.cpp
-    src/parser/type.cpp
-    src/parser/block.cpp
-    src/parser/statement.cpp
-    src/parser/expression.cpp
-    src/parser/primary.cpp
-    src/parser/literal.cpp
-    src/parser/pattern.cpp
+    src/parser/parser_token_stream.cpp
+    src/parser/parser_item.cpp
+    src/parser/parser_type.cpp
+    src/parser/parser_pattern.cpp
+    src/parser/parser_block.cpp
+    src/parser/parser_statement.cpp
+    src/parser/parser_expression.cpp
+    src/parser/parser_expression_primary.cpp
+    src/parser/parser_literal.cpp
     src/lexer/printer.cpp
     src/lexer/token.cpp
     src/lexer/cursor.cpp

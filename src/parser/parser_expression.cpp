@@ -1,50 +1,41 @@
-#include "parser_impl.hpp"
+#include "parser/parser.hpp"
 
 namespace gibc::parser
 {
   using namespace ast;
 
-  namespace
+  std::optional<Parser::BinaryOperator> Parser::binaryOp(T token)
   {
-    struct Operator
+    switch (token)
     {
-      BinaryOp op;
-      Precedence precedence;
-    };
-
-    std::optional<Operator> binaryOp(T token)
-    {
-      switch (token)
-      {
-      case T::OrOr:
-        return Operator{BinaryOp::Or, Precedence::LogicalOr};
-      case T::AndAnd:
-        return Operator{BinaryOp::And, Precedence::LogicalAnd};
-      case T::Less:
-        return Operator{BinaryOp::Lt, Precedence::Comparison};
-      case T::LessEqual:
-        return Operator{BinaryOp::Le, Precedence::Comparison};
-      case T::Greater:
-        return Operator{BinaryOp::Gt, Precedence::Comparison};
-      case T::GreaterEqual:
-        return Operator{BinaryOp::Ge, Precedence::Comparison};
-      case T::EqualEqual:
-        return Operator{BinaryOp::Eq, Precedence::Comparison};
-      case T::BangEqual:
-        return Operator{BinaryOp::Ne, Precedence::Comparison};
-      case T::Plus:
-        return Operator{BinaryOp::Add, Precedence::Additive};
-      case T::Minus:
-        return Operator{BinaryOp::Sub, Precedence::Additive};
-      case T::Star:
-        return Operator{BinaryOp::Mul, Precedence::Multiplicative};
-      case T::Slash:
-        return Operator{BinaryOp::Div, Precedence::Multiplicative};
-      case T::Percent:
-        return Operator{BinaryOp::Mod, Precedence::Multiplicative};
-      default:
-        return std::nullopt;
-      }
+    case T::OrOr:
+      return BinaryOperator{BinaryOp::Or, Precedence::LogicalOr};
+    case T::AndAnd:
+      return BinaryOperator{BinaryOp::And, Precedence::LogicalAnd};
+    case T::Less:
+      return BinaryOperator{BinaryOp::Lt, Precedence::Comparison};
+    case T::LessEqual:
+      return BinaryOperator{BinaryOp::Le, Precedence::Comparison};
+    case T::Greater:
+      return BinaryOperator{BinaryOp::Gt, Precedence::Comparison};
+    case T::GreaterEqual:
+      return BinaryOperator{BinaryOp::Ge, Precedence::Comparison};
+    case T::EqualEqual:
+      return BinaryOperator{BinaryOp::Eq, Precedence::Comparison};
+    case T::BangEqual:
+      return BinaryOperator{BinaryOp::Ne, Precedence::Comparison};
+    case T::Plus:
+      return BinaryOperator{BinaryOp::Add, Precedence::Additive};
+    case T::Minus:
+      return BinaryOperator{BinaryOp::Sub, Precedence::Additive};
+    case T::Star:
+      return BinaryOperator{BinaryOp::Mul, Precedence::Multiplicative};
+    case T::Slash:
+      return BinaryOperator{BinaryOp::Div, Precedence::Multiplicative};
+    case T::Percent:
+      return BinaryOperator{BinaryOp::Mod, Precedence::Multiplicative};
+    default:
+      return std::nullopt;
     }
   }
 
@@ -53,7 +44,7 @@ namespace gibc::parser
     return rangeSuffix(binary(context), context).node;
   }
 
-  ParsedExpr Parser::rangeSuffix(ParsedExpr start, ExprContext context)
+  Parser::ParsedExpr Parser::rangeSuffix(ParsedExpr start, ExprContext context)
   {
     if (!stream.check(T::Range) && !stream.check(T::RangeInclusive))
       return start;
@@ -68,7 +59,7 @@ namespace gibc::parser
     return {std::move(range)};
   }
 
-  ParsedExpr Parser::binary(ExprContext context, Precedence parent)
+  Parser::ParsedExpr Parser::binary(ExprContext context, Precedence parent)
   {
     const auto start = stream.position();
     auto left = unary(context);
@@ -90,7 +81,7 @@ namespace gibc::parser
     return left;
   }
 
-  ParsedExpr Parser::unary(ExprContext context)
+  Parser::ParsedExpr Parser::unary(ExprContext context)
   {
     const auto start = stream.position();
     if (stream.check(T::Minus) || stream.check(T::Bang))
@@ -108,7 +99,7 @@ namespace gibc::parser
     return expr;
   }
 
-  ParsedExpr Parser::postfix(ExprContext context)
+  Parser::ParsedExpr Parser::postfix(ExprContext context)
   {
     const auto start = stream.position();
     auto expr = primary(context);

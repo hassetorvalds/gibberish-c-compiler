@@ -1,4 +1,4 @@
-#include "parser_impl.hpp"
+#include "parser/parser.hpp"
 
 namespace gibc::parser
 {
@@ -6,6 +6,8 @@ namespace gibc::parser
 
   namespace
   {
+    using T = lexer::TokenType;
+
     std::optional<AssignOp> assignmentOp(T token)
     {
       switch (token)
@@ -73,7 +75,7 @@ namespace gibc::parser
     body.statements.push_back(std::make_unique<ExprStmt>(std::move(expr.node), stream.rangeFrom(start)));
   }
 
-  ParsedExpr Parser::braceExpression()
+  Parser::ParsedExpr Parser::braceExpression()
   {
     const auto start = stream.expect(T::LeftBrace).range.begin;
     if (stream.match(T::Colon))
