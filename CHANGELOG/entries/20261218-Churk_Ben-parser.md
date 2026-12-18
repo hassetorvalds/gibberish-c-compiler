@@ -6,6 +6,8 @@
 
 每次解析使用一个私有的 `TokenStream`。语法规则通过流读取 Token、记录源码范围和报告诊断。拆分 `>=` 只需一个可复用的赋值号，类型范围仍结束在两个字符之间。
 
+Token 流的入口校验使用普通循环统计 EOF，要求列表非空、末尾为 EOF 且 EOF 总数为一。空列表、缺失 EOF、重复 EOF 和 EOF 不在末尾仍抛出 `std::invalid_argument`。
+
 `CommaList` 负责读取分隔符和结束符，调用表达式保留实参列表的尾随逗号。空记录仍写作 `|:|`。
 
 二元运算按具名优先级解析。块与字典共用首个表达式的解析结果，区间步长仍归区间所有。独立块、`if` 和 `match` 的分号规则由解析器记录，无需从 AST 反查节点类型。换行本身不结束表达式。
@@ -32,5 +34,6 @@
 - 对 25 份临时输入分别运行调整前的 `gibc --ast`、当前 MinGW 和 MSVC 构建，19 份解析成功、6 份报错。输入涵盖示例程序、运算与后缀、块和字典、分号、控制流、类型结束符拆分、模式及字面量。AST 输出、退出码、诊断阶段和位置均一致，未新增测试套件或固定诊断文本断言。
 - 提取开发指南的两个 C++ 示例，执行 `c++ -std=c++17 -Iinclude -fsyntax-only -x c++ -`，均通过；对公开头文件、内部头文件和合并后的实现执行 `clang-format --dry-run --Werror`，通过。
 - 使用 `ninja -C build -t deps` 检查 `main.cpp.obj` 和 `parser_expression.cpp.obj`：调用方只依赖公开的 `parser.hpp`，解析器实现同时依赖 `parser_impl.hpp`。开发文档中的文件链接和 CMake 源文件列表已同步。
+- EOF 校验改为普通循环后，重新执行上述 MinGW 和 MSVC 构建命令，以及 `clang-format --dry-run --Werror src/parser/parser.cpp`，均通过；`build/gibc.exe --ast examples/sum.gib` 成功解析示例。
 
 贡献者为 Churk_Ben，使用 Codex 协助。关联 PR 待补充。

@@ -2,7 +2,6 @@
 
 #include "utils/diagnostic.hpp"
 
-#include <algorithm>
 #include <stdexcept>
 #include <string>
 
@@ -72,13 +71,13 @@ namespace gibc::parser
 
   Parser::TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
   {
-    if (tokens.empty() ||
-       tokens.back().type != TokenType::EndOfFile ||
-        std::any_of(tokens.begin(), tokens.end() - 1,
-                    [](const Token &token)
-                    {
-                      return token.type == TokenType::EndOfFile;
-                    }))
+    std::size_t eofCount = 0;
+    for (const auto &token : tokens)
+    {
+      if (token.type == TokenType::EndOfFile)
+        ++eofCount;
+    }
+    if (tokens.empty() || tokens.back().type != TokenType::EndOfFile || eofCount != 1)
       throw std::invalid_argument("TokenStream requires exactly one EOF at the end");
   }
 
