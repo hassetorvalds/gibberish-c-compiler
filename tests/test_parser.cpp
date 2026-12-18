@@ -9,6 +9,8 @@ namespace
 {
   using namespace gibc;
   using namespace gibc::ast;
+  using lexer::Lexer;
+  using lexer::TokenType;
 
   void require(bool condition, const char *message)
   {

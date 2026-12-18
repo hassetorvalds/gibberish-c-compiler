@@ -4,7 +4,7 @@ namespace gibc::parser
 {
   using namespace ast;
 
-  Program parse(const std::vector<Token> &tokens)
+  Program parse(const std::vector<lexer::Token> &tokens)
   {
     return Parser(tokens).program();
   }

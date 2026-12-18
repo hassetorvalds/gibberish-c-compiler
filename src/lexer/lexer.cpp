@@ -5,7 +5,7 @@
 
 #include <utility>
 
-namespace gibc
+namespace gibc::lexer
 {
   Lexer::Lexer(std::string text) : source(std::move(text))
   {

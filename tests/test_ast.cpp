@@ -349,7 +349,7 @@ int main()
     checkProgram(program);
     checkProgramOutput(program);
     const auto parsed =
-      gibc::parser::parse(gibc::Lexer("fn main() { let x = 2 + 3 * 4; let y = (x - 2) * 2; }").tokenize());
+      gibc::parser::parse(gibc::lexer::Lexer("fn main() { let x = 2 + 3 * 4; let y = (x - 2) * 2; }").tokenize());
     checkProgram(parsed);
     checkProgramOutput(parsed);
     checkBlocks();

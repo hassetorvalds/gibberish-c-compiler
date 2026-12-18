@@ -8,6 +8,9 @@
 
 namespace gibc::parser
 {
+  using lexer::Token;
+  using lexer::TokenType;
+
   TokenStream::TokenStream(const std::vector<Token> &tokens) : tokens(tokens)
   {
     if (tokens.empty() || tokens.back().type != TokenType::END_OF_FILE ||

@@ -12,15 +12,15 @@ namespace gibc::parser
   class TokenStream
   {
   public:
-    explicit TokenStream(const std::vector<Token> &tokens);
-    TokenStream(const std::vector<Token> &&) = delete;
+    explicit TokenStream(const std::vector<lexer::Token> &tokens);
+    TokenStream(const std::vector<lexer::Token> &&) = delete;
 
-    const Token &peek(std::size_t ahead = 0) const;
+    const lexer::Token &peek(std::size_t ahead = 0) const;
     bool atEnd() const;
-    bool check(TokenType type) const;
-    const Token &advance();
-    bool match(TokenType type);
-    const Token &expect(TokenType type);
+    bool check(lexer::TokenType type) const;
+    const lexer::Token &advance();
+    bool match(lexer::TokenType type);
+    const lexer::Token &expect(lexer::TokenType type);
     void expectTypeClose();
     SourceLocation previousEnd() const;
 
@@ -30,10 +30,10 @@ namespace gibc::parser
     [[noreturn]] static void fail(SourceLocation position, std::string_view message);
 
   private:
-    const std::vector<Token> &tokens;
+    const std::vector<lexer::Token> &tokens;
     std::size_t index = 0;
     // 保留每次拆分 >= 生成的赋值号，后续拆分不影响已返回的引用。
-    std::deque<Token> assignments;
+    std::deque<lexer::Token> assignments;
     bool split = false;
   };
 }

@@ -1,6 +1,6 @@
 #include "lexer/lexer.hpp"
 
-namespace gibc
+namespace gibc::lexer
 {
   bool Lexer::isIdentifierStart(char c)
   {

@@ -3,7 +3,7 @@
 #include <iterator>
 #include <unordered_map>
 
-namespace gibc
+namespace gibc::lexer
 {
   namespace
   {

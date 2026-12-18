@@ -21,16 +21,16 @@ int main(int argc, char **argv)
 
   for (const auto &test : cases)
   {
-    gibc::Lexer lexer(test.at("source").get<std::string>());
+    gibc::lexer::Lexer lexer(test.at("source").get<std::string>());
     json actual = json::array();
     try
     {
       while (true)
       {
         const auto token = lexer.nextToken();
-        actual.push_back({std::string(gibc::tokenTypeName(token.type)), token.lexeme, token.range.begin.line,
+        actual.push_back({std::string(gibc::lexer::tokenTypeName(token.type)), token.lexeme, token.range.begin.line,
                           token.range.begin.column});
-        if (token.type == gibc::TokenType::END_OF_FILE)
+        if (token.type == gibc::lexer::TokenType::END_OF_FILE)
         {
           const auto eof = lexer.nextToken();
           if (eof.type != token.type || !eof.lexeme.empty() || eof.range.begin.line != token.range.begin.line ||

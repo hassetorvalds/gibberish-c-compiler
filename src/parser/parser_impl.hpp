@@ -5,7 +5,7 @@
 
 namespace gibc::parser
 {
-  using T = TokenType;
+  using T = lexer::TokenType;
 
   // 解析器只借用 Token。每个产生式在消费完最后一个符号后记录范围。
   class Parser : private TokenStream

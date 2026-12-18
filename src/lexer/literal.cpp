@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace gibc
+namespace gibc::lexer
 {
   void Lexer::scanEscape()
   {
@@ -38,4 +38,4 @@ namespace gibc
     advance();
     return character ? TokenType::CHAR_LITERAL : TokenType::STRING_LITERAL;
   }
-} // namespace gibc
+} // namespace gibc::lexer

@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 
   try
   {
-    gibc::Lexer lexer(std::string{std::istreambuf_iterator<char>(input), {}});
+    gibc::lexer::Lexer lexer(std::string{std::istreambuf_iterator<char>(input), {}});
     const auto tokens = lexer.tokenize();
     if (printAst)
       gibc::ast::print(gibc::parser::parse(tokens), std::cout);

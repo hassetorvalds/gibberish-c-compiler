@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace gibc
+namespace gibc::lexer
 {
   enum class TokenType
   {

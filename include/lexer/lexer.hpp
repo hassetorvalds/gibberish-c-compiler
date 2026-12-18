@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gibc
+namespace gibc::lexer
 {
   class Lexer
   {
@@ -47,4 +47,4 @@ namespace gibc
     void scanEscape();
     TokenType scanSymbol();
   };
-} // namespace gibc
+} // namespace gibc::lexer
