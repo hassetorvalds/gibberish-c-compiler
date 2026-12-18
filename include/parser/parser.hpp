@@ -7,6 +7,6 @@
 
 namespace gibc::parser
 {
-  // 预留递归下降入口。输入包含末尾 EOF，语法错误定位到当前 Token。
+  // 输入包含末尾 EOF，返回的 AST 独立于 Token 序列。
   ast::Program parse(const std::vector<Token> &tokens);
 }

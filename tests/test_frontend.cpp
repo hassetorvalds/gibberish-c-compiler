@@ -60,6 +60,22 @@ namespace
     require(stream.atEnd() && &stream.advance() == &tokens.back() && stream.atEnd(), "unstable EOF");
   }
 
+  void testTypeClose()
+  {
+    const auto tokens = Lexer(">= >= >").tokenize();
+    TokenStream stream(tokens);
+    stream.expectTypeClose();
+    checkPosition(stream.previousEnd(), 1, 1, 2);
+    require(stream.peek(1).type == TokenType::GREATER_EQUAL, "lost lookahead after split");
+    const auto &first = stream.expect(TokenType::ASSIGN);
+    stream.expectTypeClose();
+    checkPosition(stream.expect(TokenType::ASSIGN).range.begin, 4, 1, 5);
+    checkPosition(first.range.begin, 1, 1, 2);
+    checkPosition(first.range.end, 2, 1, 3);
+    stream.expectTypeClose();
+    require(stream.atEnd() && tokens[0].type == TokenType::GREATER_EQUAL, "type close changed original tokens");
+  }
+
   void testEnd()
   {
     const auto tokens = Lexer("// comment\r\n").tokenize();
@@ -102,6 +118,7 @@ int main()
   {
     testLocations();
     testStream();
+    testTypeClose();
     testEnd();
     testDiagnostic();
   }

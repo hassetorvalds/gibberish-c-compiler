@@ -8,7 +8,7 @@
 
 GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `gibc`，编译目标是可读的三地址码。
 
-**当前进度**　已实现[词法分析](docs/grammar.md#词法)，并按完整文法定义了 [AST 节点和打印器](docs/development.md#ast-数据结构)。语法分析、语义检查和三地址码生成尚未实现。
+**当前进度**　已实现[词法和语法分析](docs/grammar.md)，可以打印 Token 表格和[抽象语法树](docs/development.md#ast-打印)。语义检查和三地址码生成尚未实现。
 
 ## 构建与测试
 
@@ -18,6 +18,7 @@ GibCC 是用 C++17 编写的 Gibberish 教学编译器，命令行程序名为 `
 cmake -S . -B build
 cmake --build build
 ./build/gibc --tokens examples/sum.gib
+./build/gibc --ast examples/sum.gib
 cd build
 ctest --output-on-failure
 ```
@@ -32,6 +33,8 @@ Line  Col  Type             Lexeme
    1   12  LPAREN           (
    1   13  IDENTIFIER       xs
 ```
+
+`--ast` 按源码顺序打印[抽象语法树](tests/sum.ast)，每层缩进两个空格。`--tokens` 和 `--ast` 互斥。遇到词法或语法错误时，编译器会报告文件名、行列号和原因，并以非零状态退出。
 
 ## 文档
 

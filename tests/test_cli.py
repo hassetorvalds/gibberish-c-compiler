@@ -27,6 +27,26 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(result.stdout, expected)
                 self.assertEqual(result.stderr, "")
 
+    def test_ast(self):
+        result = run_gibc("--ast", EXAMPLE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, (TESTS / "sum.ast").read_text(encoding="utf-8"))
+        self.assertEqual(result.stderr, "")
+
+    def test_ast_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad source.gib"
+            for source, message in [
+                ("fn ok() {}\nfn f() { let x = 1\n}", "Parser error: expected SEMICOLON, got RBRACE at 3:1"),
+                ("fn f() { @ }", "Lexer error: illegal character '@' at 1:10"),
+            ]:
+                with self.subTest(source=source):
+                    path.write_text(source, encoding="utf-8")
+                    result = run_gibc("--ast", path)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(f"{path.name}: {message}", result.stderr)
+
     def test_token_table(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "table.gib"
@@ -34,6 +54,10 @@ class CliTest(unittest.TestCase):
             result = run_gibc(path)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, "")
+
+            result = run_gibc("--ast", path)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "Program\n")
 
             source = 'x\n' + '\n' * 9998 + ' ' * 999 + '"你好\t🙂\r\n\\n\x00\x1b"'
             path.write_bytes(source.encode("utf-8"))
@@ -52,7 +76,9 @@ class CliTest(unittest.TestCase):
         self.assertIn("Gibberish language", help_result.stdout)
         self.assertIn("Gibberish source file", help_result.stdout)
         self.assertIn("--tokens", help_result.stdout)
-        for args in [(), ("--unknown", EXAMPLE), (EXAMPLE, EXAMPLE), (TESTS / "missing.gib",)]:
+        self.assertIn("--ast", help_result.stdout)
+        for args in [(), ("--unknown", EXAMPLE), (EXAMPLE, EXAMPLE), (TESTS / "missing.gib",),
+                     ("--ast", "--tokens", EXAMPLE)]:
             with self.subTest(args=args):
                 result = run_gibc(*args)
                 self.assertNotEqual(result.returncode, 0)

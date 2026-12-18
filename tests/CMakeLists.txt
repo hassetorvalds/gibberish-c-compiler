@@ -15,3 +15,7 @@ add_test(NAME frontend COMMAND frontend_test)
 add_executable(ast_test test_ast.cpp)
 target_link_libraries(ast_test PRIVATE gibc_core)
 add_test(NAME ast COMMAND ast_test)
+
+add_executable(parser_test test_parser.cpp)
+target_link_libraries(parser_test PRIVATE gibc_core)
+add_test(NAME parser COMMAND parser_test)

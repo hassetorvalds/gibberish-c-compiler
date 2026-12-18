@@ -17,6 +17,8 @@ namespace gibc::parser
 
   const Token &TokenStream::peek(std::size_t ahead) const
   {
+    if (split && ahead == 0)
+      return assignments.back();
     if (ahead >= tokens.size() - index)
       return tokens.back();
     return tokens[index + ahead];
@@ -35,7 +37,8 @@ namespace gibc::parser
   const Token &TokenStream::advance()
   {
     const Token &current = peek();
-    if (!atEnd())
+    split = false;
+    if (current.type != TokenType::END_OF_FILE)
       ++index;
     return current;
   }
@@ -55,5 +58,26 @@ namespace gibc::parser
                        "expected " + std::string(tokenTypeName(type)) + ", got " +
                          std::string(tokenTypeName(peek().type)));
     return advance();
+  }
+
+  void TokenStream::expectTypeClose()
+  {
+    if (!check(TokenType::GREATER_EQUAL))
+    {
+      expect(TokenType::GREATER);
+      return;
+    }
+    auto range = peek().range;
+    ++range.begin.offset;
+    ++range.begin.column;
+    assignments.push_back({TokenType::ASSIGN, "=", range});
+    split = true;
+  }
+
+  SourceLocation TokenStream::previousEnd() const
+  {
+    if (split)
+      return assignments.back().range.begin;
+    return index == 0 ? peek().range.begin : tokens[index - 1].range.end;
   }
 }

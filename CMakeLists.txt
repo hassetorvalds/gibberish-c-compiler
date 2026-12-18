@@ -18,6 +18,12 @@ add_library(gibc_core STATIC
     src/ast/printer.cpp
     src/common/diagnostic.cpp
     src/parser/token_stream.cpp
+    src/parser/parser.cpp
+    src/parser/statement.cpp
+    src/parser/expression.cpp
+    src/parser/literal.cpp
+    src/parser/pattern.cpp
+    src/lexer/printer.cpp
     src/lexer/token.cpp
     src/lexer/lexer.cpp
     src/lexer/trivia.cpp

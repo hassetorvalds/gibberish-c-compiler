@@ -1,0 +1,43 @@
+Program
+  Fn sum_list
+    Param xs
+      ListType
+        Type i32
+    ReturnType
+      Type i32
+    Block
+      Decl var
+        Binding total
+        Type i32
+        IntegerLiteral 0
+      ForIn
+        Pattern
+          Binding x
+        Iterable
+          Variable xs
+        Block
+          Assign =
+            Variable total
+            BinaryExpr +
+              Variable total
+              Variable x
+      Tail
+        Variable total
+  Fn main
+    Block
+      Decl let
+        Binding a
+        List
+          IntegerLiteral 1
+          IntegerLiteral 2
+          IntegerLiteral 3
+      Decl let
+        Binding s
+        Call
+          Variable sum_list
+          Variable a
+      ExprStmt
+        Call
+          Variable print
+          StringLiteral "{}"
+          Variable s

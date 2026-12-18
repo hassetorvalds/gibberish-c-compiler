@@ -2,6 +2,7 @@
 
 #include "lexer/token.hpp"
 
+#include <deque>
 #include <vector>
 
 namespace gibc::parser
@@ -19,9 +20,14 @@ namespace gibc::parser
     const Token &advance();
     bool match(TokenType type);
     const Token &expect(TokenType type);
+    void expectTypeClose();
+    SourceLocation previousEnd() const;
 
   private:
     const std::vector<Token> &tokens;
     std::size_t index = 0;
+    // 保留每次拆分 >= 生成的赋值号，后续拆分不影响已返回的引用。
+    std::deque<Token> assignments;
+    bool split = false;
   };
 }

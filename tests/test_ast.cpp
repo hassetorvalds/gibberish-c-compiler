@@ -1,4 +1,6 @@
 #include "ast/printer.hpp"
+#include "lexer/lexer.hpp"
+#include "parser/parser.hpp"
 
 #include <cstdint>
 #include <iostream>
@@ -346,6 +348,10 @@ int main()
     const auto program = makeProgram();
     checkProgram(program);
     checkProgramOutput(program);
+    const auto parsed =
+      gibc::parser::parse(gibc::Lexer("fn main() { let x = 2 + 3 * 4; let y = (x - 2) * 2; }").tokenize());
+    checkProgram(parsed);
+    checkProgramOutput(parsed);
     checkBlocks();
     checkItems();
     checkPatterns();
