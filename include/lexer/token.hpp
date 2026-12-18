@@ -97,12 +97,9 @@ namespace gibc::lexer
     DoubleColon,
     Pipe,
 
-    // 枚举上界，不作为词法单元返回。
+    // 枚举上界
     Count
   };
-
-  std::string_view tokenTypeName(TokenType type);
-  std::optional<TokenType> fixedTokenType(std::string_view spelling);
 
   struct Token
   {
@@ -110,4 +107,16 @@ namespace gibc::lexer
     std::string lexeme;
     SourceRange range;
   };
+
+  struct FixedToken
+  {
+    TokenType type;
+    std::string_view spelling;
+  };
+
+  std::string_view tokenTypeName(TokenType type);
+
+  // 标识符按完整拼写查找，符号按最长前缀匹配。
+  std::optional<TokenType> fixedTokenType(std::string_view spelling);
+  std::optional<FixedToken> longestFixedToken(std::string_view text);
 }

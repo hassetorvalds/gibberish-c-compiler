@@ -79,15 +79,10 @@ namespace gibc::lexer
 
   TokenType Lexer::scanSymbol()
   {
-    auto prefix = cursor.remaining().substr(0, 3);
-    while (!prefix.empty())
+    if (const auto symbol = longestFixedToken(cursor.remaining()))
     {
-      if (const auto type = fixedTokenType(prefix))
-      {
-        cursor.advance(prefix.size());
-        return *type;
-      }
-      prefix.remove_suffix(1);
+      cursor.advance(symbol->spelling.size());
+      return symbol->type;
     }
 
     if (cursor.peek() == '&')

@@ -1,8 +1,9 @@
 #include "lexer/token.hpp"
 
 #include <array>
+#include <climits>
 #include <iterator>
-#include <unordered_map>
+#include <vector>
 
 namespace gibc::lexer
 {
@@ -127,30 +128,54 @@ namespace gibc::lexer
     }
 
     static_assert(validTokens(), "每种 Token 必须登记一次，固定拼写不能重复");
+
+    // 同一首字节的固定拼写共用一组候选项。
+    const std::vector<FixedToken> &candidates(char first)
+    {
+      static const auto groups = []
+      {
+        std::array<std::vector<FixedToken>, UCHAR_MAX + 1> result;
+        for (const auto &token : tokens)
+        {
+          if (token.spelling.empty())
+            continue;
+          const auto key = static_cast<unsigned char>(token.spelling.front());
+          result[key].push_back({token.type, token.spelling});
+        }
+        return result;
+      }();
+      return groups[static_cast<unsigned char>(first)];
+    }
   }
 
   std::string_view tokenTypeName(TokenType type)
   {
-    const auto index = static_cast<std::size_t>(type);
-    return index < names.size() ? names[index] : "<invalid token>";
+    const auto i = static_cast<std::size_t>(type);
+    return i < names.size() ? names[i] : "<invalid token>";
   }
 
   std::optional<TokenType> fixedTokenType(std::string_view spelling)
   {
-    static const auto types = []
-    {
-      std::unordered_map<std::string_view, TokenType> result;
-      for (const auto &token : tokens)
-      {
-        if (!token.spelling.empty())
-          result.emplace(token.spelling, token.type);
-      }
-      return result;
-    }();
-
-    const auto it = types.find(spelling);
-    if (it == types.end())
+    if (spelling.empty())
       return std::nullopt;
-    return it->second;
+    for (const auto &token : candidates(spelling.front()))
+      if (token.spelling == spelling)
+        return token.type;
+    return std::nullopt;
+  }
+
+  std::optional<FixedToken> longestFixedToken(std::string_view text)
+  {
+    if (text.empty())
+      return std::nullopt;
+    std::optional<FixedToken> best;
+    for (const auto &token : candidates(text.front()))
+    {
+      if (best && best->spelling.size() >= token.spelling.size())
+        continue;
+      if (text.substr(0, token.spelling.size()) == token.spelling)
+        best = token;
+    }
+    return best;
   }
 }

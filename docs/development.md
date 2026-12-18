@@ -16,6 +16,8 @@ GibCC 是 Gibberish 的编译器。`gibc` 是命令行程序名，也是编译�
 
 [token.hpp](../include/lexer/token.hpp) 显式列出 `TokenType`。新增类型时，在 `Count` 之前添加枚举项，并在 [token.cpp](../src/lexer/token.cpp) 中登记类型、显示名和可选的固定拼写。例如 `{T::KwLet, "KW_LET", "let"}` 表示源码中的 `let` 对应 `TokenType::KwLet`，命令行和诊断显示 `KW_LET`。登记顺序不影响查找。编译期会检查类型是否遗漏、重复，以及固定拼写是否冲突。
 
+扫描名称时，`fixedTokenType` 查找完整拼写，因此 `letx` 是一个标识符。扫描符号时，`longestFixedToken` 从同一首字节的候选项中选取最长前缀，例如 `..=` 优先于 `..` 和 `.`。新增符号无需调整扫描长度。
+
 ### 前端接口
 
 [SourceLocation 与 SourceRange](../include/utils/source.hpp) 由 Token 和 AST 节点按值保存。`offset` 是从 0 开始的字节偏移，范围为左闭右开。例如，一条声明的范围从 `let` 的起点到分号的终点。
